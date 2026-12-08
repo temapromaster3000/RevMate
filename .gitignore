@@ -1,0 +1,49 @@
+# Build outputs
+bin/
+obj/
+out/
+
+# Release / deploy artifacts
+artifacts/
+deploy/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+*.DotSettings.user
+
+# .NET
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
+*.nupkg
+*.snupkg
+
+# Revit-specific: API assemblies must not be committed
+RevitAPI*.dll
+RevitAPIUI*.dll
+/bin/*.addin
+/obj/*.addin
+/*.addin
+
+# But keep source manifests
+!addins/**/*.addin
+
+# opencode
+.opencode/
+opencode.json
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Misc
+*.tmp
+*.temp

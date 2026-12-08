@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>RevMate</Name>
+    <Assembly>RevMate.dll</Assembly>
+    <AddInId>86E4FB1A-79AD-4796-B597-9299AED5D923</AddInId>
+    <FullClassName>RevMate.Revit.App</FullClassName>
+    <VendorId>TEMAPROMASTER3000</VendorId>
+    <VendorDescription>Tema Revitchik</VendorDescription>
+  </AddIn>
+</RevitAddIns>
