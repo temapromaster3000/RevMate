@@ -1,0 +1,99 @@
+name: Баг
+description: Что-то работает неправильно
+title: "[Баг] "
+labels: ["bug", "status:blocked"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что сообщаете о проблеме.
+
+        При создании issue автоматически ставится статус **`status:blocked`**.
+        Если зависимостей нет и задачу можно брать в работу, снимите `status:blocked`
+        и повесьте **`status:ready`**. Подробнее — в `AGENTS.md`.
+
+  - type: dropdown
+    id: revit_version
+    attributes:
+      label: Версия Revit
+      description: В какой версии Revit воспроизводится проблема?
+      options:
+        - "2021"
+        - "2022"
+        - "2023"
+        - "2024"
+        - "2025"
+        - "2026"
+        - "2027"
+        - Несколько версий
+    validations:
+      required: true
+
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Версия RevMate
+      description: Указана в логе или в имени сборки.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      description: Что нужно сделать, чтобы проблема повторилась.
+      placeholder: |
+        1. Открыть модель...
+        2. Нажать кнопку...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+      placeholder: Что должно было произойти?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+      placeholder: Что произошло на самом деле? Текст ошибки, если есть.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Лог и скриншоты
+      description: |
+        Лог: `%APPDATA%\RevMate\Logs\RevMate.log`.
+        Перетащите скриншоты или фрагменты лога сюда.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Зависимости и блокеры
+      description: |
+        Перечислите issue, без которых эту проблему нельзя исправить: `#12`, `#15`.
+        Если блокеров нет — напишите «нет».
+      placeholder: "нет"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Перед отправкой
+      options:
+        - label: Проверил, что такого issue ещё нет.
+          required: true
+        - label: Указал версию Revit и версию RevMate.
+          required: true

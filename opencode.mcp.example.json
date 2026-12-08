@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "revit-api-docs": {
+        "type": "local",
+        "command": ["tools/Rvt_Docs_MCP-windows.exe"]
+      }
+    }
+  }
+}

@@ -1,0 +1,102 @@
+name: Фича или модуль
+description: Новая функция, доработка или новый модуль
+title: "[Фича] "
+labels: ["feature", "status:blocked"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        При создании issue автоматически ставится статус **`status:blocked`**.
+        Если зависимостей нет и задачу можно брать в работу, снимите `status:blocked`
+        и повесьте **`status:ready`**. Новый модуль дополнительно помечается
+        ярлыком **`module`**. Подробнее — в `AGENTS.md`.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Тип задачи
+      options:
+        - Новый модуль
+        - Доработка существующего модуля
+        - Инфраструктура плагина
+        - Документация
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Задача
+      description: Какую проблему решаем и зачем это пользователю?
+      placeholder: Сейчас нельзя..., потому что...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+      description: Как это должно работать с точки зрения пользователя.
+      placeholder: |
+        На ленте появится кнопка...
+        Пользователь выбирает...
+        Результат...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      description: |
+        Проверяемые пункты «готово, если...». По ним будет приниматься работа.
+      placeholder: |
+        - [ ] Модуль появляется на вкладке RevMate.
+        - [ ] На Revit 2021–2027 сборка зелёная.
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: versions
+    attributes:
+      label: Затронутые версии Revit
+      options:
+        - label: "2021"
+        - label: "2022"
+        - label: "2023"
+        - label: "2024"
+        - label: "2025"
+        - label: "2026"
+        - label: "2027"
+        - label: Все версии 2021–2027
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Зависимости и блокеры
+      description: |
+        Перечислите issue, которые должны быть реализованы раньше: `#12`, `#15`.
+        Пока они открыты, issue остаётся в `status:blocked`.
+        Если блокеров нет — напишите «нет».
+      placeholder: "нет"
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Дополнительный контекст
+      description: Ссылки, примеры, ограничения.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Перед отправкой
+      options:
+        - label: Проверил, что такого issue ещё нет.
+          required: true
+        - label: Заполнил критерии приёмки.
+          required: true

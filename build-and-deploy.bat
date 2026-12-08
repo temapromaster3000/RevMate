@@ -19,6 +19,10 @@ set "ADDIN_NAME=RevMate.addin"
 set "DLL_NAME=RevMate.dll"
 set "PLUGIN_DIR=%APPDATA%\RevMate"
 
+rem Optional per-user .NET 10 SDK installed by dotnet-install.ps1.
+set "DOTNET=dotnet"
+if exist "%LOCALAPPDATA%\Microsoft\dotnet10\dotnet.exe" set "DOTNET=%LOCALAPPDATA%\Microsoft\dotnet10\dotnet.exe"
+
 if not exist "%SOLUTION%" (
     echo [ERROR] Solution not found: %SOLUTION%
     pause
@@ -30,6 +34,8 @@ call :BuildVersion 2022 R22
 call :BuildVersion 2023 R23
 call :BuildVersion 2024 R24
 call :BuildVersion 2025 R25
+call :BuildVersion 2026 R26
+call :BuildVersion 2027 R27
 
 echo.
 echo Deploying to installed Revit versions...
@@ -40,6 +46,8 @@ call :DeployVersion 2022 R22
 call :DeployVersion 2023 R23
 call :DeployVersion 2024 R24
 call :DeployVersion 2025 R25
+call :DeployVersion 2026 R26
+call :DeployVersion 2027 R27
 
 echo.
 echo ==========================================
@@ -55,8 +63,23 @@ exit /b 0
 :BuildVersion
 set "YEAR=%~1"
 set "CONFIG=%~2"
+set "ADDIN_DIR=%APPDATA%\Autodesk\Revit\Addins\%YEAR%"
+
+if not exist "%ADDIN_DIR%" (
+    echo [SKIP] Revit %YEAR% is not installed
+    goto :eof
+)
+
+if "%CONFIG%"=="R27" (
+    "%DOTNET%" --list-sdks 2>nul | findstr /B /R "10\." >nul
+    if errorlevel 1 (
+        echo [SKIP] .NET SDK 10 is required for Revit 2027. Install it and run again.
+        goto :eof
+    )
+)
+
 echo [BUILD] Revit %YEAR% (Debug.%CONFIG%)...
-dotnet build "%SOLUTION%" -c Debug.%CONFIG% --verbosity quiet
+"%DOTNET%" build "%SOLUTION%" -c Debug.%CONFIG% --verbosity quiet
 if errorlevel 1 (
     echo [ERROR] Build for Revit %YEAR% failed!
     pause

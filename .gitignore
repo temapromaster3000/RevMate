@@ -38,6 +38,10 @@ RevitAPIUI*.dll
 # opencode
 .opencode/
 opencode.json
+!opencode.mcp.example.json
+
+# Local MCP binaries (copy from tools/README.md)
+tools/*.exe
 
 # OS
 Thumbs.db
