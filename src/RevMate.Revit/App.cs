@@ -4,6 +4,7 @@ using RevMate.Core.Common;
 using RevMate.Revit.Infrastructure;
 using RevMate.Revit.Modules;
 using RevMate.Revit.Ribbon;
+using RevMate.Revit.UI;
 
 namespace RevMate.Revit
 {
@@ -16,6 +17,7 @@ namespace RevMate.Revit
         {
             try
             {
+                Theme.EnsureLoaded();
                 RibbonBuilder.Build(application, ModuleRegistry.All);
                 Logger.Info($"RevMate {PluginConstants.Version} загружен.");
                 return Result.Succeeded;

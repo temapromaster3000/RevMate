@@ -15,8 +15,9 @@ public interface IRevitModule
 {
     string Id { get; }          // стабильный ключ: имя кнопки и настройки
     string Title { get; }       // подпись кнопки
-    string Panel { get; }       // панель на вкладке RevMate
-    int Order { get; }          // порядок внутри панели
+    string Icon { get; }        // ключ иконки из RibbonIcons
+    string Panel { get; }       // смысловая группа на вкладке RevMate
+    int Order { get; }          // порядок внутри группы
     string ToolTip { get; }     // подсказка
     bool CanRun(UIApplication uiApplication, out string reason);
     Result Run(UIApplication uiApplication);
@@ -44,7 +45,7 @@ public interface IRevitModule
 - Визуальный канон — [ui-style.md](ui-style.md).
 - Общие стили и контролы — `src/RevMate.Revit/UI/` (`Styles`, `Controls`). Модуль не содержит собственной палитры, типографики и шаблонов кнопок.
 - `IRevitModule.Panel` — смысловая группа ленты; `Order` — порядок внутри группы.
-- Новый модуль приносит иконки 32×32 и 16×16 и собирает экран из общих компонентов.
+- Новый модуль отдаёт ключ иконки через `Icon` и собирает экран из общих компонентов; иконки рисует `RibbonIcons`.
 - Стандартный `MessageBox` для отчётов модуля не используется: только общий диалог RevMate.
 
 ## Изоляция модулей

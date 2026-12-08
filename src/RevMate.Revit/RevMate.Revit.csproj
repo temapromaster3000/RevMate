@@ -2,6 +2,7 @@
   <PropertyGroup>
     <AssemblyName>RevMate</AssemblyName>
     <RootNamespace>RevMate.Revit</RootNamespace>
+    <UseWPF>true</UseWPF>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 

@@ -15,6 +15,9 @@ namespace RevMate.Revit.Modules
         /// <summary>Подпись кнопки. Перевод строки делит подпись на две строки.</summary>
         string Title { get; }
 
+        /// <summary>Ключ иконки из общего набора RibbonIcons.</summary>
+        string Icon { get; }
+
         /// <summary>Смысловая группа на вкладке RevMate (например, «Общее», «Оформление»).</summary>
         string Panel { get; }
 

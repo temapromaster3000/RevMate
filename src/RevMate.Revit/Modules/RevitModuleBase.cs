@@ -13,6 +13,8 @@ namespace RevMate.Revit.Modules
 
         public abstract string Title { get; }
 
+        public abstract string Icon { get; }
+
         public abstract string Panel { get; }
 
         public abstract int Order { get; }

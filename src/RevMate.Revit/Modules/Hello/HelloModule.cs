@@ -17,9 +17,11 @@ namespace RevMate.Revit.Modules.Hello
 
         public override string Title => "Привет";
 
+        public override string Icon => "hello";
+
         public override string Panel => "Общее";
 
-        public override int Order => 0;
+        public override int Order => 100;
 
         public override string ToolTip => "Проверка установки RevMate: показывает версии плагина и Revit.";
 
