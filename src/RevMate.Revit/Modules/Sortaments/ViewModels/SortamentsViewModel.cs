@@ -161,7 +161,6 @@ namespace RevMate.Revit.Modules.Sortaments.ViewModels
                 _isBusy = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanEdit));
-                OnPropertyChanged(nameof(CanRefresh));
                 OnPropertyChanged(nameof(CanApply));
                 OnPropertyChanged(nameof(CanReset));
             }
@@ -258,11 +257,6 @@ namespace RevMate.Revit.Modules.Sortaments.ViewModels
         public bool CanEdit
         {
             get { return SelectedSegment != null && !IsReadOnly && !IsBusy; }
-        }
-
-        public bool CanRefresh
-        {
-            get { return !IsBusy; }
         }
 
         public bool CanApply

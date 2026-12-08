@@ -91,12 +91,17 @@
                     <CheckBox x:Name="UsedInSizeListsCheckBox"
                               Content="Использовать в списках размеров"
                               IsChecked="True"
+                              ToolTip="Размер будет доступен в списках размеров Revit."
                               Style="{DynamicResource RevMate.CheckBox}"
                               Margin="0,0,0,8" />
                     <CheckBox x:Name="UsedInSizingCheckBox"
                               Content="Использовать при подборе"
                               IsChecked="True"
+                              ToolTip="Размер будет учитываться при подборе и расчёте Revit."
                               Style="{DynamicResource RevMate.CheckBox}" />
+                    <TextBlock Text="Это стандартные флаги размера Revit: список размеров и подбор. Обычно оба включены."
+                               Style="{DynamicResource RevMate.Text.Caption}"
+                               Margin="0,10,0,0" />
                 </StackPanel>
 
                 <TextBlock x:Name="ErrorText"

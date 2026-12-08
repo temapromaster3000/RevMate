@@ -95,13 +95,11 @@ namespace RevMate.Revit.Modules.Sortaments
             };
 
             DialogResult = true;
-            Close();
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
             DialogResult = false;
-            Close();
         }
 
         private bool IsDuplicate(double nominalDiameter)

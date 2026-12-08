@@ -126,13 +126,11 @@ namespace RevMate.Revit.UI.Controls
         private void PrimaryButton_Click(object sender, RoutedEventArgs e)
         {
             DialogResult = true;
-            Close();
         }
 
         private void SecondaryButton_Click(object sender, RoutedEventArgs e)
         {
             DialogResult = false;
-            Close();
         }
     }
 }

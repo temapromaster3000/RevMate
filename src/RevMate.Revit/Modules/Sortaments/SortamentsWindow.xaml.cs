@@ -18,6 +18,7 @@ namespace RevMate.Revit.Modules.Sortaments
     {
         private readonly SortamentsViewModel _viewModel;
         private bool _allowClose;
+        private bool _closePromptPending;
 
         public SortamentsWindow(Document document, SortamentService service)
         {
@@ -58,27 +59,6 @@ namespace RevMate.Revit.Modules.Sortaments
             {
                 _viewModel.SetBusy(false, null);
             }
-        }
-
-        private async void Refresh_Click(object sender, RoutedEventArgs e)
-        {
-            if (_viewModel.IsBusy)
-            {
-                return;
-            }
-
-            if (_viewModel.HasChanges &&
-                !RevMateMessageDialog.Confirm(
-                    this,
-                    "Обновить данные?",
-                    "Несохранённые изменения будут потеряны.",
-                    "Обновить",
-                    "Отмена"))
-            {
-                return;
-            }
-
-            await LoadAsync();
         }
 
         private void AddSize_Click(object sender, RoutedEventArgs e)
@@ -361,17 +341,37 @@ namespace RevMate.Revit.Modules.Sortaments
 
             e.Cancel = true;
 
-            bool close = RevMateMessageDialog.Confirm(
-                this,
-                "Есть несохранённые изменения",
-                "Закрыть окно без применения изменений?",
-                "Закрыть",
-                "Остаться");
-
-            if (close)
+            if (_closePromptPending)
             {
-                _allowClose = true;
-                Close();
+                return;
+            }
+
+            _closePromptPending = true;
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Background,
+                new Action(ShowCloseConfirmation));
+        }
+
+        private void ShowCloseConfirmation()
+        {
+            try
+            {
+                bool close = RevMateMessageDialog.Confirm(
+                    this,
+                    "Есть несохранённые изменения",
+                    "Закрыть окно без применения изменений?",
+                    "Закрыть",
+                    "Остаться");
+
+                if (close)
+                {
+                    _allowClose = true;
+                    Close();
+                }
+            }
+            finally
+            {
+                _closePromptPending = false;
             }
         }
     }

@@ -20,11 +20,6 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="24,22,24,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
             <StackPanel>
                 <TextBlock Text="Сортаменты труб" Style="{DynamicResource RevMate.Text.Title}" />
                 <TextBlock Text="Каталоги PipeSegment: DN, диаметры, толщина стенки и количество труб в модели."
@@ -32,13 +27,6 @@
                            Margin="0,4,0,0" />
             </StackPanel>
 
-            <Button Grid.Column="1"
-                    Content="Обновить"
-                    MinWidth="110"
-                    VerticalAlignment="Top"
-                    Style="{DynamicResource RevMate.Button.Secondary}"
-                    IsEnabled="{Binding CanRefresh}"
-                    Click="Refresh_Click" />
         </Grid>
 
         <Border Grid.Row="1"
@@ -179,12 +167,13 @@
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource RevMate.Brush.TextPrimary}"
                                        TextTrimming="CharacterEllipsis" />
+                            <!-- Run.Text по умолчанию TwoWay: read-only свойства только Mode=OneWay. -->
                             <TextBlock Style="{DynamicResource RevMate.Text.Caption}"
                                        Margin="0,4,0,0">
                                 <Run Text="Материал: " />
-                                <Run Text="{Binding SelectedSegment.MaterialDisplay}" />
+                                <Run Text="{Binding SelectedSegment.MaterialDisplay, Mode=OneWay}" />
                                 <Run Text="   ·   Тип: " />
-                                <Run Text="{Binding SelectedSegment.ScheduleDisplay}" />
+                                <Run Text="{Binding SelectedSegment.ScheduleDisplay, Mode=OneWay}" />
                             </TextBlock>
                         </StackPanel>
 
@@ -229,7 +218,7 @@
                                 IsEnabled="{Binding CanEdit}"
                                 Click="DeleteSize_Click" />
                         <TextBlock Grid.Column="2"
-                                   Text="Двойной щелчок по наружному диаметру или стенке — редактирование."
+                                   Text="Клик по наружному диаметру или стенке — редактирование."
                                    Style="{DynamicResource RevMate.Text.Caption}"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center"
@@ -243,11 +232,12 @@
                               SelectionChanged="SizesDataGrid_SelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="DN"
-                                                   Width="90"
-                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader.Right}">
+                                                   Width="0.8*"
+                                                   MinWidth="90"
+                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                             <Border Width="6"
                                                     Height="6"
                                                     CornerRadius="3"
@@ -264,8 +254,9 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTemplateColumn Header="Наружный"
-                                                   Width="140"
-                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader.Right}">
+                                                   Width="1.2*"
+                                                   MinWidth="120"
+                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBox Text="{Binding OuterDiameterText, UpdateSourceTrigger=PropertyChanged}"
@@ -277,8 +268,9 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTemplateColumn Header="Стенка"
-                                                   Width="120"
-                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader.Right}">
+                                                   Width="1*"
+                                                   MinWidth="110"
+                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBox Text="{Binding WallThicknessText, UpdateSourceTrigger=PropertyChanged}"
@@ -290,24 +282,26 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTemplateColumn Header="Внутренний"
-                                                   Width="140"
-                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader.Right}">
+                                                   Width="1.2*"
+                                                   MinWidth="120"
+                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding InnerDiameterText}"
                                                    Foreground="{DynamicResource RevMate.Brush.TextSecondary}"
-                                                   HorizontalAlignment="Right"
+                                                   HorizontalAlignment="Center"
                                                    VerticalAlignment="Center" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
                             <DataGridTemplateColumn Header="Труб"
-                                                   Width="100"
-                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader.Right}">
+                                                   Width="0.8*"
+                                                   MinWidth="90"
+                                                   HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource RevMate.DataGrid.CountBadge}" HorizontalAlignment="Right">
+                                        <Border Style="{StaticResource RevMate.DataGrid.CountBadge}" HorizontalAlignment="Center">
                                             <TextBlock Text="{Binding UsedPipeCount}"
                                                        Style="{StaticResource RevMate.DataGrid.CountText}" />
                                         </Border>
@@ -315,13 +309,6 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTemplateColumn Width="*" Header="">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <Border Background="Transparent" />
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
 
