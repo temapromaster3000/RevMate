@@ -9,7 +9,8 @@ using RevMate.Revit.Modules;
 namespace RevMate.Revit.Ribbon
 {
     /// <summary>
-    /// Строит вкладку RevMate по метаданным зарегистрированных модулей.
+    /// Строит вкладку RevMate по смысловым группам зарегистрированных модулей.
+    /// Визуальные правила ленты — docs/ui-style.md.
     /// </summary>
     internal static class RibbonBuilder
     {

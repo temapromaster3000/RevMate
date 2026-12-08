@@ -52,10 +52,13 @@ RevMate/
 │     ├─ App.cs                  # точка входа
 │     ├─ Ribbon/                 # построение ленты по метаданным модулей
 │     ├─ Modules/                # контракт, реестр и сами модули
+│     ├─ UI/                     # общая тема, стили и контролы
 │     └─ Infrastructure/         # логирование и общие сервисы
 ├─ addins/2021…2027/             # манифесты .addin
 ├─ build/RevMate.sln
-├─ docs/architecture.md          # правила универсальных модулей
+├─ docs/
+│  ├─ architecture.md            # правила универсальных модулей
+│  └─ ui-style.md                # визуальный канон
 ├─ tools/                        # локальный MCP Revit API (exe не коммитится)
 ├─ opencode.mcp.example.json     # шаблон локальной конфигурации MCP
 ├─ Directory.Build.props/targets # мультиверсионная сборка
@@ -90,6 +93,12 @@ public sealed class MyModule : RevitModuleBase
 ```
 
 Кнопка на ленте появится сама. Подробные правила — в [docs/architecture.md](docs/architecture.md).
+
+## UI
+
+Все модули используют единый стиль: бумажный фон `#F3EEE4`, Aqua Splash `#85CED1` для главных кнопок, одинаковые списки, поля и типографика. Группа «Настройки» всегда первая слева; внутри — краткая информация, версия и автообновление.
+
+Правила — в [docs/ui-style.md](docs/ui-style.md).
 
 ## Лицензия
 

@@ -15,10 +15,10 @@ namespace RevMate.Revit.Modules
         /// <summary>Подпись кнопки. Перевод строки делит подпись на две строки.</summary>
         string Title { get; }
 
-        /// <summary>Имя панели на вкладке RevMate.</summary>
+        /// <summary>Смысловая группа на вкладке RevMate (например, «Общее», «Оформление»).</summary>
         string Panel { get; }
 
-        /// <summary>Порядок кнопки внутри панели.</summary>
+        /// <summary>Порядок кнопки внутри смысловой группы.</summary>
         int Order { get; }
 
         /// <summary>Всплывающая подсказка кнопки.</summary>
