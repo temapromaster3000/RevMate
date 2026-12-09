@@ -59,11 +59,28 @@ namespace RevMate.Revit.Modules.Sortaments
             catch (Exception ex)
             {
                 Logger.Error("Сортаменты: не удалось открыть окно: " + ex);
-                RevMateMessageDialog.ShowError(
-                    null,
-                    "Сортаменты труб",
-                    ex.Message);
+                ShowOpenError(ex.Message);
                 return Result.Failed;
+            }
+        }
+
+        /// <summary>
+        /// Показывает исходную ошибку открытия окна. Если диалог RevMate тоже не удалось
+        /// показать (например, из-за сбоя темы), ошибка не теряется: пишем её в лог
+        /// и используем системный TaskDialog.
+        /// </summary>
+        private static void ShowOpenError(string message)
+        {
+            try
+            {
+                RevMateMessageDialog.ShowError(null, "Сортаменты труб", message);
+            }
+            catch (Exception dialogException)
+            {
+                Logger.Error(
+                    "Сортаменты: не удалось показать диалог ошибки: " + dialogException +
+                    "\nИсходная ошибка: " + message);
+                TaskDialog.Show("RevMate — Сортаменты труб", "Не удалось открыть окно:\n" + message);
             }
         }
     }

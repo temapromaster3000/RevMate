@@ -9,6 +9,7 @@ namespace RevMate.Revit.UI
     {
         public RevMateWindow()
         {
+            Theme.AttachTo(this);
             Theme.EnsureLoaded();
             SetResourceReference(StyleProperty, "RevMate.Window");
         }
