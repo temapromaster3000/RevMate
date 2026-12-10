@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>RevMate.McpServer</AssemblyName>
+    <RootNamespace>RevMate.McpServer</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyTitle>RevMate MCP Server</AssemblyTitle>
+    <Description>Локальный stdio-MCP-сервер RevMate для управления открытой моделью Revit.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RevMate.Mcp.Contracts\RevMate.Mcp.Contracts.csproj" />
+  </ItemGroup>
+</Project>

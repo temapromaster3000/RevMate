@@ -19,6 +19,7 @@ namespace RevMate.Revit
             {
                 Theme.EnsureLoaded();
                 RibbonBuilder.Build(application, ModuleRegistry.All);
+                PluginServices.Initialize(application);
                 Logger.Info($"RevMate {PluginConstants.Version} загружен.");
                 return Result.Succeeded;
             }
@@ -32,6 +33,7 @@ namespace RevMate.Revit
 
         public Result OnShutdown(UIControlledApplication application)
         {
+            PluginServices.Shutdown();
             Logger.Info("RevMate выгружен.");
             return Result.Succeeded;
         }

@@ -72,6 +72,35 @@ public interface IRevitModule
 - стандартный диалог отчёта;
 - адаптер различий версий Revit.
 
+## MCP-мост
+
+Мост — платформенный сервис, а не пользовательский модуль: на ленте нет кнопок под инструменты, всё управление — в «Настройках».
+
+```text
+MCP-клиент (opencode, Claude, Cursor, …)
+   │ stdio
+   ▼
+RevMate.McpServer (отдельный exe, net8, self-contained)
+   │ named pipe + токен сессии
+   ▼
+McpBridgeService внутри RevMate.dll
+   │ ExternalEvent → главный поток Revit
+   ▼
+Services → Revit API
+```
+
+Правила:
+
+- `RevMate.Mcp.Contracts` (`netstandard2.0`) — общие модели запроса, ответа, файла обнаружения и аргументов. Обе стороны используют один контракт, поэтому сборки под `net48` и `net8/net10` не расходятся.
+- `RevMate.McpServer` не ссылается на Revit API и не является `IRevitModule`. Подключение задаётся одним промптом: клиент применяет его своим штатным способом (`mcp add`, файл конфига), плагин не пишет в чужие конфиги.
+- Сериализация: сервер — `System.Text.Json`, внутри Revit — `DataContractJsonSerializer`, чтобы не тянуть `System.Text.Json` в сборку под Revit 2021–2024 (`net48`). Имена свойств совпадают, строки — PascalCase.
+- Порт: `%LOCALAPPDATA%\RevMate\Mcp\RevMate.McpServer.exe`, не зависит от версии Revit. Файл обнаружения — `%LOCALAPPDATA%\RevMate\Mcp\bridges\bridge-<pid>.json`, токен на сессию, канал доступен только текущему пользователю (`PipeOptions.CurrentUserOnly`; в `net48` — явный DACL).
+- Все вызовы Revit API выполняются на главном потоке через `ExternalEvent`. Занятый модальным окном Revit даёт `TIMEOUT`, а не зависание.
+- Инструменты вызывают общие сервисы (`DocumentService`, `ViewService`, `SheetService`, `ElementService`, `SelectionService`), а не Revit API напрямую; те же сервисы используют модули.
+- Запись в модель включается отдельно и выполняется только через preview/apply (одна транзакция, один Ctrl+Z). Read-only документ — `READ_ONLY_DOCUMENT`, выключенная запись — `WRITE_DISABLED`.
+- Коды ошибок стабильны (`NO_DOCUMENT`, `ELEMENT_NOT_FOUND`, `TIMEOUT`, …) и меняются только вместе с версией протокола.
+- Журнал вызовов без аргументов и секретов — `%APPDATA%\RevMate\Logs\mcp.log`; настройки — `%APPDATA%\RevMate\mcp-settings.json`.
+
 ## Версия и сборка
 
 - `Version.txt` — единый источник версии; `Directory.Build.props` подставляет её в сборки.

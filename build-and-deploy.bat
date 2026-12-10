@@ -37,6 +37,9 @@ call :BuildVersion 2025 R25
 call :BuildVersion 2026 R26
 call :BuildVersion 2027 R27
 
+call :PublishMcp
+if errorlevel 1 exit /b 1
+
 echo.
 echo Deploying to installed Revit versions...
 if not exist "%PLUGIN_DIR%" mkdir "%PLUGIN_DIR%"
@@ -86,6 +89,42 @@ if errorlevel 1 (
     exit /b 1
 )
 echo [OK] Revit %YEAR% build successful
+echo.
+goto :eof
+
+:PublishMcp
+set "MCP_TEMP=%TEMP%\RevMate.McpPublish"
+set "MCP_TARGET=%LOCALAPPDATA%\RevMate\Mcp"
+
+echo [PUBLISH] MCP server (self-contained win-x64, one file)...
+if exist "%MCP_TEMP%" rd /s /q "%MCP_TEMP%"
+"%DOTNET%" publish "src\RevMate.McpServer\RevMate.McpServer.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o "%MCP_TEMP%" --verbosity quiet
+if errorlevel 1 (
+    echo [ERROR] MCP server publish failed!
+    pause
+    exit /b 1
+)
+
+if not exist "%MCP_TARGET%" mkdir "%MCP_TARGET%"
+copy /Y "%MCP_TEMP%\RevMate.McpServer.exe" "%MCP_TARGET%\RevMate.McpServer.exe" >nul 2>nul
+if errorlevel 1 (
+    rem Запущенный MCP-клиент держит exe; переименовать его можно, удалить — нет.
+    if exist "%MCP_TARGET%\RevMate.McpServer.exe" (
+        if exist "%MCP_TARGET%\RevMate.McpServer.exe.old" del /f /q "%MCP_TARGET%\RevMate.McpServer.exe.old" >nul 2>nul
+        move /Y "%MCP_TARGET%\RevMate.McpServer.exe" "%MCP_TARGET%\RevMate.McpServer.exe.old" >nul
+        copy /Y "%MCP_TEMP%\RevMate.McpServer.exe" "%MCP_TARGET%\RevMate.McpServer.exe" >nul
+    )
+)
+if errorlevel 1 (
+    echo [ERROR] Could not copy MCP server to %MCP_TARGET%
+    echo Close MCP clients and run build-and-deploy.bat again.
+    pause
+    exit /b 1
+)
+del /f /q "%MCP_TARGET%\RevMate.McpServer.exe.old" >nul 2>nul
+rd /s /q "%MCP_TEMP%"
+echo [OK] MCP server deployed to %MCP_TARGET%
+echo Restart MCP clients so they start the new server.
 echo.
 goto :eof
 

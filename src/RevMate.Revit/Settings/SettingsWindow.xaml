@@ -83,6 +83,85 @@
 
                 <Border Style="{DynamicResource RevMate.Card}" Margin="0,0,0,12">
                     <StackPanel>
+                        <TextBlock Text="MCP-мост" Style="{DynamicResource RevMate.Text.Section}" />
+                        <TextBlock Text="Управление открытой моделью из чата через локальный MCP-сервер. По умолчанию выключен."
+                                   Style="{DynamicResource RevMate.Text.Subtitle}"
+                                   Margin="0,6,0,14" />
+
+                        <CheckBox x:Name="McpEnabledCheckBox"
+                                  Content="Включить мост"
+                                  Style="{DynamicResource RevMate.CheckBox}"
+                                  Checked="McpEnabled_Changed"
+                                  Unchecked="McpEnabled_Changed" />
+                        <CheckBox x:Name="McpWriteCheckBox"
+                                  Content="Разрешить запись в модель"
+                                  Style="{DynamicResource RevMate.CheckBox}"
+                                  Margin="0,8,0,0"
+                                  Checked="McpWrite_Changed"
+                                  Unchecked="McpWrite_Changed" />
+                        <TextBlock Text="Запись включает будущие write-инструменты. Сейчас мост работает только на чтение."
+                                   Style="{DynamicResource RevMate.Text.Caption}"
+                                   Margin="24,4,0,0" />
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="McpStatusText"
+                                           Style="{DynamicResource RevMate.Text.Body}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="McpWriteStateText"
+                                           Style="{DynamicResource RevMate.Text.Caption}"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Content="Обновить"
+                                    Style="{DynamicResource RevMate.Button.Secondary}"
+                                    VerticalAlignment="Top"
+                                    Margin="12,0,0,0"
+                                    Click="RefreshMcp_Click" />
+                        </Grid>
+
+                        <TextBlock Text="Сервер" Style="{DynamicResource RevMate.Text.Caption}" Margin="0,14,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="McpServerPathBox"
+                                     IsReadOnly="True"
+                                     Style="{DynamicResource RevMate.TextBox}"
+                                     FontFamily="{StaticResource RevMate.MonoFontFamily}"
+                                     FontSize="12" />
+                            <Button Grid.Column="1"
+                                    Content="Папка"
+                                    Style="{DynamicResource RevMate.Button.Secondary}"
+                                    Margin="8,0,0,0"
+                                    Click="OpenServerFolder_Click" />
+                        </Grid>
+
+                        <TextBlock Text="Подключение" Style="{DynamicResource RevMate.Text.Caption}" Margin="0,14,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Скопировать промпт"
+                                    Style="{DynamicResource RevMate.Button.Primary}"
+                                    Click="CopyPrompt_Click" />
+                            <Button Content="Проверить подключение"
+                                    Style="{DynamicResource RevMate.Button.Secondary}"
+                                    Margin="8,0,0,0"
+                                    Click="SelfTest_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="McpHintText"
+                                   Text="Вставьте промпт в чат клиента — он добавит сервер сам. В GUI-клиентах без агента промпт покажет фрагмент для ручной вставки."
+                                   Style="{DynamicResource RevMate.Text.Caption}"
+                                   Margin="0,8,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{DynamicResource RevMate.Card}" Margin="0,0,0,12">
+                    <StackPanel>
                         <TextBlock Text="Обновления" Style="{DynamicResource RevMate.Text.Section}" />
                         <TextBlock Text="Текущая версия плагина и переход к релизам на GitHub."
                                    Style="{DynamicResource RevMate.Text.Subtitle}"

@@ -17,5 +17,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RevMate.Core\RevMate.Core.csproj" />
+    <ProjectReference Include="..\RevMate.Mcp.Contracts\RevMate.Mcp.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Runtime.Serialization" />
   </ItemGroup>
 </Project>
