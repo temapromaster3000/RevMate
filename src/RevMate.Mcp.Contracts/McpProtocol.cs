@@ -15,6 +15,9 @@ namespace RevMate.Mcp.Contracts
         /// <summary>Таймаут вызова по умолчанию, мс.</summary>
         public const int DefaultTimeoutMs = 15000;
 
+        /// <summary>Таймаут навигации (активация вида, зум): Revit может долго перегенерировать вид.</summary>
+        public const int NavigationTimeoutMs = 30000;
+
         /// <summary>Максимальный таймаут вызова, мс.</summary>
         public const int MaxTimeoutMs = 300000;
 

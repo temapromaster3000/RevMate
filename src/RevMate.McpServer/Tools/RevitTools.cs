@@ -202,6 +202,76 @@ public sealed class RevitTools
             cancellationToken);
     }
 
+    [McpServerTool]
+    [Description(
+        "Selects elements by ids in the active Revit view. Use get_selection or list_views first. " +
+        "Read-only: does not change the model. instancePid is optional.")]
+    public Task<string> SelectElements(
+        int[] elementIds,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "select_elements",
+            new SelectElementsArgs { ElementIds = elementIds == null ? null : new List<int>(elementIds) },
+            McpProtocol.NavigationTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Zooms the active graphical view to the elements. The active view must be a model view " +
+        "(plan, section, elevation, 3D, detail), not a sheet or schedule. Read-only. " +
+        "instancePid is optional.")]
+    public Task<string> ZoomToElements(
+        int[] elementIds,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "zoom_to_elements",
+            new ZoomToElementsArgs { ElementIds = elementIds == null ? null : new List<int>(elementIds) },
+            McpProtocol.NavigationTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Highlights elements by selecting them and zooming the active graphical view to them. " +
+        "This is a visual highlight only; the model and view overrides are not changed. " +
+        "The active view must be a model view. Read-only. instancePid is optional.")]
+    public Task<string> HighlightElements(
+        int[] elementIds,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "highlight_elements",
+            new HighlightElementsArgs { ElementIds = elementIds == null ? null : new List<int>(elementIds) },
+            McpProtocol.NavigationTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Activates a view or sheet by id. Use list_views or list_sheets first. " +
+        "Read-only; changes only the active UI view, not the model. instancePid is optional.")]
+    public Task<string> ActivateView(
+        int viewId,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "activate_view",
+            new ActivateViewArgs { ViewId = viewId },
+            McpProtocol.NavigationTimeoutMs,
+            cancellationToken);
+    }
+
     private async Task<string> ExecuteAsync(
         int? instancePid,
         string tool,

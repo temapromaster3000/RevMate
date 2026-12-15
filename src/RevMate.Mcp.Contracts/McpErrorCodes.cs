@@ -13,6 +13,8 @@ namespace RevMate.Mcp.Contracts
         public const string Timeout = "TIMEOUT";
         public const string ElementNotFound = "ELEMENT_NOT_FOUND";
         public const string InvalidArgument = "INVALID_ARGUMENT";
+        public const string InvalidView = "INVALID_VIEW";
+        public const string ElementNotVisible = "ELEMENT_NOT_VISIBLE";
         public const string Internal = "INTERNAL_ERROR";
         public const string ProtocolMismatch = "PROTOCOL_MISMATCH";
         public const string BridgeUnavailable = "BRIDGE_UNAVAILABLE";

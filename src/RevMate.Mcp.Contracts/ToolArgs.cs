@@ -99,9 +99,6 @@ namespace RevMate.Mcp.Contracts
     {
         [DataMember]
         public List<int> ElementIds { get; set; }
-
-        [DataMember]
-        public bool? Clear { get; set; }
     }
 
     /// <summary>Аргументы activate_view.</summary>

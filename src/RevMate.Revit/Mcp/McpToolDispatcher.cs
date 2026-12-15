@@ -54,6 +54,18 @@ namespace RevMate.Revit.Mcp
                     case "get_parameters":
                         return GetParameters(uiApplication, argsJson);
 
+                    case "select_elements":
+                        return SelectElements(uiApplication, argsJson);
+
+                    case "zoom_to_elements":
+                        return ZoomToElements(uiApplication, argsJson);
+
+                    case "highlight_elements":
+                        return HighlightElements(uiApplication, argsJson);
+
+                    case "activate_view":
+                        return ActivateView(uiApplication, argsJson);
+
                     default:
                         throw new RevitServiceException(
                             McpErrorCodes.InvalidArgument,
@@ -245,6 +257,45 @@ namespace RevMate.Revit.Mcp
                 Truncated = all.Count > items.Count,
                 Parameters = items
             };
+        }
+
+        private static SelectionResult SelectElements(UIApplication uiApplication, string argsJson)
+        {
+            SelectElementsArgs args = McpJson.Deserialize<SelectElementsArgs>(argsJson)
+                                      ?? new SelectElementsArgs();
+
+            return SelectionService.Select(uiApplication, args.ElementIds ?? new List<int>());
+        }
+
+        private static ZoomResult ZoomToElements(UIApplication uiApplication, string argsJson)
+        {
+            ZoomToElementsArgs args = McpJson.Deserialize<ZoomToElementsArgs>(argsJson)
+                                      ?? new ZoomToElementsArgs();
+
+            return SelectionService.Zoom(uiApplication, args.ElementIds ?? new List<int>());
+        }
+
+        private static HighlightResult HighlightElements(UIApplication uiApplication, string argsJson)
+        {
+            HighlightElementsArgs args = McpJson.Deserialize<HighlightElementsArgs>(argsJson)
+                                         ?? new HighlightElementsArgs();
+
+            return SelectionService.Highlight(uiApplication, args.ElementIds ?? new List<int>());
+        }
+
+        private static ViewInfo ActivateView(UIApplication uiApplication, string argsJson)
+        {
+            ActivateViewArgs args = McpJson.Deserialize<ActivateViewArgs>(argsJson)
+                                    ?? new ActivateViewArgs();
+
+            if (args.ViewId <= 0)
+            {
+                throw new RevitServiceException(
+                    McpErrorCodes.InvalidArgument,
+                    "viewId должен быть положительным числом.");
+            }
+
+            return SelectionService.ActivateView(uiApplication, args.ViewId);
         }
 
         private static int ClampLimit(int? limit, int defaultValue, int maxValue)

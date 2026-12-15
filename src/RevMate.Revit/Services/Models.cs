@@ -153,4 +153,40 @@ namespace RevMate.Revit.Services
         [DataMember]
         public bool IsBuiltIn { get; set; }
     }
+
+    /// <summary>Результат выделения.</summary>
+    [DataContract]
+    public sealed class SelectionResult
+    {
+        [DataMember]
+        public int Requested { get; set; }
+
+        [DataMember]
+        public int Selected { get; set; }
+    }
+
+    /// <summary>Результат зума.</summary>
+    [DataContract]
+    public sealed class ZoomResult
+    {
+        [DataMember]
+        public int Requested { get; set; }
+
+        [DataMember]
+        public int Affected { get; set; }
+    }
+
+    /// <summary>Результат подсветки: выделение и зум без изменения модели.</summary>
+    [DataContract]
+    public sealed class HighlightResult
+    {
+        [DataMember]
+        public int Requested { get; set; }
+
+        [DataMember]
+        public int Selected { get; set; }
+
+        [DataMember]
+        public bool Zoomed { get; set; }
+    }
 }
