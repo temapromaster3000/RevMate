@@ -34,6 +34,8 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
         private string _parameterStatusText;
         private string _parameterBadgeText;
         private bool _isParameterConflict;
+        private SystemSchemeSystemViewModel _selectionAnchor;
+        private bool _applyingSelection;
 
         public SystemSchemesViewModel(
             Document document,
@@ -371,6 +373,7 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             HashSet<long> selectedIds = new HashSet<long>(
                 Systems.Where(system => system.IsSelected).Select(system => system.Id));
             long? previousBaseViewId = SelectedBaseView?.Id;
+            _selectionAnchor = null;
 
             foreach (SystemSchemeSystemViewModel system in Systems)
             {
@@ -437,18 +440,71 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
 
         public void SelectAllVisible()
         {
-            foreach (SystemSchemeSystemViewModel system in SystemsView.Cast<SystemSchemeSystemViewModel>())
-            {
-                system.IsSelected = true;
-            }
+            ApplySelection(SystemsView.Cast<SystemSchemeSystemViewModel>(), true);
+            _selectionAnchor = null;
         }
 
         public void ClearSelection()
         {
-            foreach (SystemSchemeSystemViewModel system in Systems)
+            ApplySelection(Systems, false);
+            _selectionAnchor = null;
+        }
+
+        public void SetSelectionAnchor(SystemSchemeSystemViewModel system)
+        {
+            _selectionAnchor = system;
+        }
+
+        public void ToggleRangeSelection(SystemSchemeSystemViewModel target)
+        {
+            if (target == null)
             {
-                system.IsSelected = false;
+                return;
             }
+
+            List<SystemSchemeSystemViewModel> visible = SystemsView
+                .Cast<SystemSchemeSystemViewModel>()
+                .ToList();
+            int targetIndex = visible.IndexOf(target);
+            if (targetIndex < 0)
+            {
+                return;
+            }
+
+            int anchorIndex = _selectionAnchor == null ? -1 : visible.IndexOf(_selectionAnchor);
+            if (anchorIndex < 0)
+            {
+                anchorIndex = targetIndex;
+                _selectionAnchor = target;
+            }
+
+            bool newState = !target.IsSelected;
+            int from = Math.Min(anchorIndex, targetIndex);
+            int to = Math.Max(anchorIndex, targetIndex);
+            ApplySelection(visible.GetRange(from, to - from + 1), newState);
+        }
+
+        private void ApplySelection(IEnumerable<SystemSchemeSystemViewModel> systems, bool isSelected)
+        {
+            _applyingSelection = true;
+            try
+            {
+                foreach (SystemSchemeSystemViewModel system in systems)
+                {
+                    system.IsSelected = isSelected;
+                }
+            }
+            finally
+            {
+                _applyingSelection = false;
+            }
+
+            if (!_isCombinedNameEdited)
+            {
+                UpdateAutoCombinedName();
+            }
+
+            RaiseSystemState();
         }
 
         public bool TryValidate(out string error)
@@ -568,15 +624,23 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
 
         private void System_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(SystemSchemeSystemViewModel.IsSelected))
+            if (e.PropertyName != nameof(SystemSchemeSystemViewModel.IsSelected))
             {
-                if (!_isCombinedNameEdited)
-                {
-                    UpdateAutoCombinedName();
-                }
-
-                RaiseSystemState();
+                return;
             }
+
+            if (_applyingSelection)
+            {
+                return;
+            }
+
+            _selectionAnchor = sender as SystemSchemeSystemViewModel ?? _selectionAnchor;
+            if (!_isCombinedNameEdited)
+            {
+                UpdateAutoCombinedName();
+            }
+
+            RaiseSystemState();
         }
 
         private void RaiseSystemState()

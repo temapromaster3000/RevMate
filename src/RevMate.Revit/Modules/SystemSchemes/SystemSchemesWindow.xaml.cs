@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Autodesk.Revit.DB;
 using RevMate.Core.SystemSchemes;
@@ -66,6 +69,48 @@ namespace RevMate.Revit.Modules.SystemSchemes
             {
                 _viewModel.SetBusy(false, null);
             }
+        }
+
+        private void SystemsGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            SystemSchemeSystemViewModel system = FindRowItem(e.OriginalSource as DependencyObject);
+            if (system == null)
+            {
+                return;
+            }
+
+            if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+            {
+                _viewModel.ToggleRangeSelection(system);
+                e.Handled = true;
+                return;
+            }
+
+            _viewModel.SetSelectionAnchor(system);
+        }
+
+        private static SystemSchemeSystemViewModel FindRowItem(DependencyObject source)
+        {
+            DependencyObject current = source;
+            while (current != null)
+            {
+                DataGridRow row = current as DataGridRow;
+                if (row != null)
+                {
+                    return row.Item as SystemSchemeSystemViewModel;
+                }
+
+                if (current is Visual || current is System.Windows.Media.Media3D.Visual3D)
+                {
+                    current = VisualTreeHelper.GetParent(current);
+                }
+                else
+                {
+                    current = LogicalTreeHelper.GetParent(current);
+                }
+            }
+
+            return null;
         }
 
         private void SelectAll_Click(object sender, RoutedEventArgs e)

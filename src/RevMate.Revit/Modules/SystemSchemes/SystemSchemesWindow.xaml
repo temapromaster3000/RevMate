@@ -104,7 +104,8 @@
 
                     <DataGrid Grid.Row="2"
                               ItemsSource="{Binding SystemsView}"
-                              Style="{DynamicResource RevMate.DataGrid}">
+                              Style="{DynamicResource RevMate.DataGrid}"
+                              PreviewMouseLeftButtonDown="SystemsGrid_PreviewMouseLeftButtonDown">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Width="46"
                                                     Header=""
