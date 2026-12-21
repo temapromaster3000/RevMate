@@ -1,16 +1,16 @@
 name: Баг
 description: Что-то работает неправильно
 title: "[Баг] "
-labels: ["bug", "status:blocked"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         Спасибо, что сообщаете о проблеме.
 
-        При создании issue автоматически ставится статус **`status:blocked`**.
-        Если зависимостей нет и задачу можно брать в работу, снимите `status:blocked`
-        и повесьте **`status:ready`**. Подробнее — в `AGENTS.md`.
+        Сразу при создании повесьте статус: **`status:ready`**, если зависимостей и
+        блокеров нет и задачу можно брать в работу, иначе — **`status:blocked`**.
+        Подробнее — в `AGENTS.md`.
 
   - type: dropdown
     id: revit_version

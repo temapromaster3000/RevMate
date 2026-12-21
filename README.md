@@ -123,12 +123,12 @@ RevMate/
 
 ## Как добавить модуль
 
-1. Создать issue с ярлыками `feature` и `module`, дождаться `status:ready`.
+1. Создать issue с ярлыками `feature`, `module` и `status:ready` (если зависимостей и блокеров нет).
 2. Создать папку `src/RevMate.Revit/Modules/<Имя>/`.
 3. Унаследовать класс модуля от `RevitModuleBase`.
 4. Добавить одну строку в `ModuleRegistry`.
 
-Планы и задачи ведутся только в GitHub issues. Новый issue по умолчанию получает `status:blocked`; ярлык `status:ready` означает, что задачу можно брать в работу.
+Планы и задачи ведутся только в GitHub issues. Если зависимостей и блокеров нет, issue сразу получает `status:ready`; иначе — `status:blocked`.
 
 ```csharp
 public sealed class MyModule : RevitModuleBase
