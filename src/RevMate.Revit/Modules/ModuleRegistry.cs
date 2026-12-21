@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RevMate.Revit.Modules.Hello;
 using RevMate.Revit.Modules.Sortaments;
+using RevMate.Revit.Modules.SystemSchemes;
 
 namespace RevMate.Revit.Modules
 {
@@ -14,6 +15,7 @@ namespace RevMate.Revit.Modules
         public static IReadOnlyList<IRevitModule> All { get; } = new IRevitModule[]
         {
             new SortamentsModule(),
+            new SystemSchemesModule(),
             new HelloModule(),
         };
     }

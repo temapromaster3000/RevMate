@@ -182,7 +182,7 @@
 
 ## 10. Ресурсы и реализация
 
-- `src/RevMate.Revit/UI/Styles/Theme.xaml` — палитра, типографика, стили контролов.
+- `src/RevMate.Revit/UI/Styles/Theme.xaml` — палитра, типографика, стили контролов, включая выпадающие списки и радиокнопки.
 - `src/RevMate.Revit/UI/RevMateWindow.cs` и `RevMateDialog.cs` — базовые окна.
 - `src/RevMate.Revit/UI/Controls/` — общие диалоги и элементы отчётов.
 - `src/RevMate.Revit/Ribbon/RibbonIcons.cs` — векторные иконки ленты 32×32 и 16×16.

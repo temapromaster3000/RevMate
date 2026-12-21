@@ -21,6 +21,8 @@ namespace RevMate.Revit.Ribbon
                     return Create(size, DrawSettings);
                 case "sortaments":
                     return Create(size, DrawSortaments);
+                case "schemes":
+                    return Create(size, DrawSchemes);
                 case "hello":
                     return Create(size, DrawHello);
                 default:
@@ -78,6 +80,29 @@ namespace RevMate.Revit.Ribbon
             context.DrawLine(linePen, new Point(20, 10), new Point(28, 10));
             context.DrawLine(linePen, new Point(20, 16), new Point(28, 16));
             context.DrawLine(linePen, new Point(20, 22), new Point(28, 22));
+        }
+
+        private static void DrawSchemes(DrawingContext context, int size)
+        {
+            Pen linePen = CreatePen(Dark, size <= 16 ? 2.8 : 2.0);
+            Pen aquaPen = CreatePen(Aqua, size <= 16 ? 4.2 : 3.2);
+            Pen nodePen = CreatePen(Dark, size <= 16 ? 1.6 : 1.2);
+
+            // Магистраль схемы
+            context.DrawLine(aquaPen, new Point(6, 24), new Point(12, 24));
+            context.DrawLine(aquaPen, new Point(12, 24), new Point(16, 11));
+            context.DrawLine(aquaPen, new Point(16, 11), new Point(26, 11));
+
+            // Ответвления
+            context.DrawLine(linePen, new Point(16, 11), new Point(16, 20));
+            context.DrawLine(linePen, new Point(16, 20), new Point(25, 20));
+            context.DrawLine(linePen, new Point(16, 20), new Point(20, 27));
+
+            // Узлы
+            context.DrawEllipse(Aqua, nodePen, new Point(6, 24), 3.0, 3.0);
+            context.DrawEllipse(Aqua, nodePen, new Point(26, 11), 3.0, 3.0);
+            context.DrawEllipse(Aqua, nodePen, new Point(25, 20), 2.6, 2.6);
+            context.DrawEllipse(Aqua, nodePen, new Point(20, 27), 2.6, 2.6);
         }
 
         private static void DrawHello(DrawingContext context, int size)

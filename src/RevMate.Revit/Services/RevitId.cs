@@ -23,10 +23,15 @@ namespace RevMate.Revit.Services
 
         public static ElementId FromInt(int id)
         {
+            return FromLong(id);
+        }
+
+        public static ElementId FromLong(long id)
+        {
 #if REVIT2024_OR_GREATER
-            return new ElementId((long)id);
-#else
             return new ElementId(id);
+#else
+            return new ElementId(checked((int)id));
 #endif
         }
     }

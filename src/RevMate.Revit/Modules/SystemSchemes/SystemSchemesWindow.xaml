@@ -1,0 +1,372 @@
+<ui:RevMateWindow x:Class="RevMate.Revit.Modules.SystemSchemes.SystemSchemesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:RevMate.Revit.UI"
+        Title="RevMate — Схемы систем"
+        Width="980"
+        Height="700"
+        MinWidth="880"
+        MinHeight="600"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,22,24,12">
+            <TextBlock Text="Схемы систем" Style="{DynamicResource RevMate.Text.Title}" />
+            <TextBlock Text="3D-схемы по инженерным системам: параметр проекта, фильтры и виды создаются автоматически."
+                       Style="{DynamicResource RevMate.Text.Subtitle}"
+                       Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1"
+                Margin="24,0,24,0"
+                Padding="12,8"
+                Style="{DynamicResource RevMate.Card}"
+                BorderBrush="{DynamicResource RevMate.Brush.Warning}"
+                VerticalAlignment="Top"
+                Visibility="{Binding IsReadOnly, Converter={StaticResource RevMate.BoolToVisibility}}">
+            <TextBlock Text="Документ открыт только для чтения: список систем доступен, создание схем заблокировано."
+                       Style="{DynamicResource RevMate.Text.Caption}"
+                       Foreground="{DynamicResource RevMate.Brush.Warning}" />
+        </Border>
+
+        <Grid Grid.Row="2" Margin="24,12,24,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="330" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{DynamicResource RevMate.Card}" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="4,2,4,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Инженерные системы" Style="{DynamicResource RevMate.Text.Section}" />
+                            <TextBlock Text="Отметьте системы, для которых нужно создать 3D-схемы."
+                                       Style="{DynamicResource RevMate.Text.Caption}"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Style="{DynamicResource RevMate.Badge}" VerticalAlignment="Top">
+                            <TextBlock Text="{Binding SystemsBadgeText}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource RevMate.Brush.OnAqua}" />
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid>
+                            <TextBox Style="{DynamicResource RevMate.TextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Поиск по названию, типу или виду системы" />
+                            <TextBlock Text="Поиск по системам..."
+                                       Style="{DynamicResource RevMate.Text.Caption}"
+                                       Foreground="{DynamicResource RevMate.Brush.TextDisabled}"
+                                       Margin="12,0,0,0"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       Visibility="{Binding SearchText, Converter={StaticResource RevMate.NullOrEmptyToVisibility}}" />
+                        </Grid>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0">
+                            <Button Content="Выбрать все"
+                                    Style="{DynamicResource RevMate.Button.Secondary}"
+                                    Padding="10,6"
+                                    Margin="0,0,6,0"
+                                    Click="SelectAll_Click" />
+                            <Button Content="Снять"
+                                    Style="{DynamicResource RevMate.Button.Secondary}"
+                                    Padding="10,6"
+                                    Click="ClearSelection_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <DataGrid Grid.Row="2"
+                              ItemsSource="{Binding SystemsView}"
+                              Style="{DynamicResource RevMate.DataGrid}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="46"
+                                                    Header=""
+                                                    HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  Style="{DynamicResource RevMate.CheckBox}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Система"
+                                                    Width="1.5*"
+                                                    MinWidth="150"
+                                                    HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource RevMate.Brush.TextPrimary}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Name}"
+                                                   HorizontalAlignment="Left"
+                                                   VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Тип системы"
+                                                    Width="1.3*"
+                                                    MinWidth="130"
+                                                    HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding TypeNameDisplay}"
+                                                   Foreground="{DynamicResource RevMate.Brush.TextPrimary}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding TypeNameDisplay}"
+                                                   HorizontalAlignment="Left"
+                                                   VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Вид"
+                                                    Width="1*"
+                                                    MinWidth="110"
+                                                    HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{DynamicResource RevMate.Badge}"
+                                                HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding Kind}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource RevMate.Brush.OnAqua}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Элементов"
+                                                    Width="0.7*"
+                                                    MinWidth="94"
+                                                    HeaderStyle="{StaticResource RevMate.DataGrid.ColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{DynamicResource RevMate.Badge}"
+                                                HorizontalAlignment="Center"
+                                                Background="{DynamicResource RevMate.Brush.CardAlt}">
+                                            <TextBlock Text="{Binding ElementCount}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource RevMate.Brush.TextPrimary}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource RevMate.Brush.Card}"
+                            Visibility="{Binding IsNoSystemsVisible, Converter={StaticResource RevMate.BoolToVisibility}}"
+                            IsHitTestVisible="False">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="В модели нет инженерных систем."
+                                       Style="{DynamicResource RevMate.Text.Body}"
+                                       FontSize="14"
+                                       TextAlignment="Center" />
+                            <TextBlock Text="Создайте системы трубопроводов, воздуховодов или электрики в Revit."
+                                       Style="{DynamicResource RevMate.Text.Caption}"
+                                       TextAlignment="Center"
+                                       Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{DynamicResource RevMate.Card}" Padding="16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="Параметры схемы" Style="{DynamicResource RevMate.Text.Section}" />
+
+                        <Border Margin="0,10,0,0"
+                                Padding="10"
+                                CornerRadius="4"
+                                Background="{DynamicResource RevMate.Brush.CardAlt}"
+                                BorderBrush="{DynamicResource RevMate.Brush.Border}"
+                                BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding ParameterName}"
+                                               Style="{DynamicResource RevMate.Text.Mono}"
+                                               VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Style="{DynamicResource RevMate.Badge}">
+                                        <TextBlock Text="{Binding ParameterBadgeText}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource RevMate.Brush.OnAqua}" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock Grid.Row="1"
+                                           Text="{Binding ParameterStatusText}"
+                                           Style="{DynamicResource RevMate.Text.Caption}"
+                                           Margin="0,6,0,0"
+                                           Visibility="{Binding IsNoParameterConflict, Converter={StaticResource RevMate.BoolToVisibility}}" />
+                                <TextBlock Grid.Row="1"
+                                           Text="{Binding ParameterStatusText}"
+                                           Style="{DynamicResource RevMate.Text.Caption}"
+                                           Foreground="{DynamicResource RevMate.Brush.Error}"
+                                           Margin="0,6,0,0"
+                                           Visibility="{Binding IsParameterConflict, Converter={StaticResource RevMate.BoolToVisibility}}" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{DynamicResource RevMate.Divider}" Margin="0,16,0,14" />
+
+                        <TextBlock Text="Режим создания" Style="{DynamicResource RevMate.Text.Section}" />
+                        <RadioButton GroupName="SchemeMode"
+                                     Style="{DynamicResource RevMate.RadioButton}"
+                                     IsChecked="{Binding IsSeparateMode, Mode=TwoWay}"
+                                     Margin="0,10,0,0">
+                            <TextBlock Text="Отдельная схема на каждую систему" TextWrapping="Wrap" />
+                        </RadioButton>
+                        <RadioButton GroupName="SchemeMode"
+                                     Style="{DynamicResource RevMate.RadioButton}"
+                                     IsChecked="{Binding IsCombinedMode, Mode=TwoWay}"
+                                     Margin="0,8,0,0">
+                            <TextBlock Text="Одна схема для всех выбранных систем" TextWrapping="Wrap" />
+                        </RadioButton>
+
+                        <StackPanel Margin="0,10,0,0"
+                                    Visibility="{Binding IsCombinedMode, Converter={StaticResource RevMate.BoolToVisibility}}">
+                            <TextBlock Text="Имя общей схемы"
+                                       Style="{DynamicResource RevMate.Text.Caption}"
+                                       Margin="0,0,0,4" />
+                            <TextBox Style="{DynamicResource RevMate.TextBox}"
+                                     Text="{Binding CombinedName, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="По умолчанию собирается из имён выбранных систем через «+»."
+                                       Style="{DynamicResource RevMate.Text.Caption}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <Border Style="{DynamicResource RevMate.Divider}" Margin="0,16,0,14" />
+
+                        <TextBlock Text="Образец 3D-вида" Style="{DynamicResource RevMate.Text.Section}" />
+                        <ComboBox Style="{DynamicResource RevMate.ComboBox}"
+                                  ItemsSource="{Binding BaseViews}"
+                                  SelectedItem="{Binding SelectedBaseView, Mode=TwoWay}"
+                                  DisplayMemberPath="Name"
+                                  Margin="0,8,0,0" />
+                        <TextBlock Text="В проекте нет 3D-видов — будет создан стандартный изометрический вид."
+                                   Style="{DynamicResource RevMate.Text.Caption}"
+                                   Margin="0,6,0,0"
+                                   Visibility="{Binding IsNoBaseViewsVisible, Converter={StaticResource RevMate.BoolToVisibility}}" />
+
+                        <Border Style="{DynamicResource RevMate.Divider}" Margin="0,16,0,14" />
+
+                        <TextBlock Text="Префикс имён" Style="{DynamicResource RevMate.Text.Section}" />
+                        <TextBox Style="{DynamicResource RevMate.TextBox}"
+                                 Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,8,0,0" />
+                        <TextBlock Text="Используется для имён 3D-видов и фильтров."
+                                   Style="{DynamicResource RevMate.Text.Caption}"
+                                   Margin="0,4,0,0" />
+
+                        <CheckBox Content="Заблокировать 3D-виды"
+                                  Style="{DynamicResource RevMate.CheckBox}"
+                                  IsChecked="{Binding LockViews, Mode=TwoWay}"
+                                  Margin="0,14,0,0" />
+                        <CheckBox Content="Открыть первую созданную схему"
+                                  Style="{DynamicResource RevMate.CheckBox}"
+                                  IsChecked="{Binding OpenFirstView, Mode=TwoWay}"
+                                  Margin="0,8,0,0" />
+
+                        <TextBlock Text="Фильтры скрывают элементы инженерных категорий, не входящие в выбранные системы. Остальные категории остаются как в образце вида."
+                                   Style="{DynamicResource RevMate.Text.Caption}"
+                                   Margin="0,14,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="3" Margin="24,12,24,22">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="{Binding SelectionSummary}"
+                       Style="{DynamicResource RevMate.Text.Body}"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       Margin="0,0,16,0" />
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <Button Content="Отмена"
+                        MinWidth="110"
+                        Margin="0,0,8,0"
+                        Style="{DynamicResource RevMate.Button.Secondary}"
+                        Click="Cancel_Click" />
+                <Button Content="Создать"
+                        MinWidth="130"
+                        Style="{DynamicResource RevMate.Button.Primary}"
+                        IsEnabled="{Binding CanCreate}"
+                        Click="Create_Click" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.RowSpan="4"
+              Background="{DynamicResource RevMate.Brush.Overlay}"
+              Visibility="{Binding IsBusy, Converter={StaticResource RevMate.BoolToVisibility}}">
+            <Border Style="{DynamicResource RevMate.Card}"
+                    Width="340"
+                    Padding="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <ProgressBar IsIndeterminate="True"
+                                 Height="4"
+                                 BorderThickness="0"
+                                 Foreground="{DynamicResource RevMate.Brush.Aqua}"
+                                 Background="{DynamicResource RevMate.Brush.AquaTint}" />
+                    <TextBlock Text="{Binding BusyText}"
+                               Style="{DynamicResource RevMate.Text.Body}"
+                               TextAlignment="Center"
+                               Margin="0,16,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</ui:RevMateWindow>
