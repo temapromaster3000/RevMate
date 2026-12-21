@@ -110,6 +110,9 @@ namespace RevMate.Revit.Services
         public string Category { get; set; }
 
         [DataMember]
+        public long CategoryId { get; set; }
+
+        [DataMember]
         public string TypeName { get; set; }
 
         [DataMember]

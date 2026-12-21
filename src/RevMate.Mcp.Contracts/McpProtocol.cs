@@ -18,6 +18,9 @@ namespace RevMate.Mcp.Contracts
         /// <summary>Таймаут навигации (активация вида, зум): Revit может долго перегенерировать вид.</summary>
         public const int NavigationTimeoutMs = 30000;
 
+        /// <summary>Таймаут операций записи (preview/apply), мс.</summary>
+        public const int WriteTimeoutMs = 120000;
+
         /// <summary>Максимальный таймаут вызова, мс.</summary>
         public const int MaxTimeoutMs = 300000;
 

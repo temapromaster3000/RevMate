@@ -96,8 +96,9 @@ Services → Revit API
 - Сериализация: сервер — `System.Text.Json`, внутри Revit — `DataContractJsonSerializer`, чтобы не тянуть `System.Text.Json` в сборку под Revit 2021–2024 (`net48`). Имена свойств совпадают, строки — PascalCase.
 - Порт: `%LOCALAPPDATA%\RevMate\Mcp\RevMate.McpServer.exe`, не зависит от версии Revit. Файл обнаружения — `%LOCALAPPDATA%\RevMate\Mcp\bridges\bridge-<pid>.json`, токен на сессию, канал доступен только текущему пользователю (`PipeOptions.CurrentUserOnly`; в `net48` — явный DACL).
 - Все вызовы Revit API выполняются на главном потоке через `ExternalEvent`. Занятый модальным окном Revit даёт `TIMEOUT`, а не зависание.
-- Инструменты вызывают общие сервисы (`DocumentService`, `ViewService`, `SheetService`, `ElementService`, `SelectionService`), а не Revit API напрямую; те же сервисы используют модули.
-- Запись в модель включается отдельно и выполняется только через preview/apply (одна транзакция, один Ctrl+Z). Read-only документ — `READ_ONLY_DOCUMENT`, выключенная запись — `WRITE_DISABLED`.
+- Инструменты вызывают общие сервисы (`DocumentService`, `ViewService`, `SheetService`, `ElementService`, `SelectionService`, `ParameterService`), а не Revit API напрямую; те же сервисы используют модули.
+- Запись в модель включается отдельно и выполняется только через preview/apply (одна транзакция, один Ctrl+Z). Read-only документ — `READ_ONLY_DOCUMENT`, выключенная запись — `WRITE_DISABLED`, занятый в файл-хранилище элемент — `WORKSHARING_BUSY`.
+- Preview-планы живут в памяти процесса 10 минут, одноразовые, привязаны к документу (`Document.Equals`) и очищаются при закрытии документа. Apply выполняет `TransactionGroup` + `Transaction`; предупреждения Revit подавляются, ошибки откатывают транзакцию. Стабильные коды записи: `PREVIEW_EXPIRED`, `PARAMETER_NOT_FOUND`, `PARAMETER_READ_ONLY`, `INVALID_PARAMETER_VALUE`, `INVALID_VIEW`, `ELEMENT_NOT_VISIBLE`.
 - Коды ошибок стабильны (`NO_DOCUMENT`, `ELEMENT_NOT_FOUND`, `TIMEOUT`, …) и меняются только вместе с версией протокола.
 - Журнал вызовов без аргументов и секретов — `%APPDATA%\RevMate\Logs\mcp.log`; настройки — `%APPDATA%\RevMate\mcp-settings.json`.
 

@@ -15,10 +15,16 @@ namespace RevMate.Revit.Mcp
     internal sealed class McpToolDispatcher
     {
         private readonly McpBridgeService _bridge;
+        private readonly McpWriteService _writes = new McpWriteService();
 
         public McpToolDispatcher(McpBridgeService bridge)
         {
             _bridge = bridge;
+        }
+
+        public void ClearPreviews()
+        {
+            _writes.ClearPreviews();
         }
 
         public object Dispatch(UIApplication uiApplication, string tool, string argsJson)
@@ -65,6 +71,56 @@ namespace RevMate.Revit.Mcp
 
                     case "activate_view":
                         return ActivateView(uiApplication, argsJson);
+
+                    case "preview_set_parameters":
+                        return _writes.PreviewSetParameters(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewSetParametersArgs>(argsJson));
+
+                    case "apply_set_parameters":
+                        return _writes.ApplySetParameters(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewRefArgs>(argsJson).PreviewId);
+
+                    case "preview_create_sheet":
+                        return _writes.PreviewCreateSheet(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewCreateSheetArgs>(argsJson));
+
+                    case "apply_create_sheet":
+                        return _writes.ApplyCreateSheet(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewRefArgs>(argsJson).PreviewId);
+
+                    case "preview_place_view":
+                        return _writes.PreviewPlaceView(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewPlaceViewArgs>(argsJson));
+
+                    case "apply_place_view":
+                        return _writes.ApplyPlaceView(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewRefArgs>(argsJson).PreviewId);
+
+                    case "preview_create_view":
+                        return _writes.PreviewCreateView(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewCreateViewArgs>(argsJson));
+
+                    case "apply_create_view":
+                        return _writes.ApplyCreateView(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewRefArgs>(argsJson).PreviewId);
+
+                    case "preview_create_schedule":
+                        return _writes.PreviewCreateSchedule(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewCreateScheduleArgs>(argsJson));
+
+                    case "apply_create_schedule":
+                        return _writes.ApplyCreateSchedule(
+                            RequireWritableDocument(uiApplication),
+                            Parse<PreviewRefArgs>(argsJson).PreviewId);
 
                     default:
                         throw new RevitServiceException(
@@ -296,6 +352,31 @@ namespace RevMate.Revit.Mcp
             }
 
             return SelectionService.ActivateView(uiApplication, args.ViewId);
+        }
+
+        private static T Parse<T>(string argsJson) where T : class, new()
+        {
+            return McpJson.Deserialize<T>(argsJson) ?? new T();
+        }
+
+        private Document RequireWritableDocument(UIApplication uiApplication)
+        {
+            if (!_bridge.WriteEnabled)
+            {
+                throw new RevitServiceException(
+                    McpErrorCodes.WriteDisabled,
+                    "Запись в модель выключена. Включите «Разрешить запись» в Revit → RevMate → Настройки → MCP-мост.");
+            }
+
+            Document document = DocumentService.RequireDocument(uiApplication);
+            if (document.IsReadOnly)
+            {
+                throw new RevitServiceException(
+                    McpErrorCodes.ReadOnlyDocument,
+                    "Документ открыт только для чтения: запись невозможна.");
+            }
+
+            return document;
         }
 
         private static int ClampLimit(int? limit, int defaultValue, int maxValue)

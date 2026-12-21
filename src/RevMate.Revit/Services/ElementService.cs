@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Autodesk.Revit.DB;
 using RevMate.Mcp.Contracts;
 
@@ -78,6 +77,7 @@ namespace RevMate.Revit.Services
                 Id = RevitId.ToLong(element.Id),
                 Name = SafeName(element),
                 Category = SafeCategory(element),
+                CategoryId = SafeCategoryId(element),
                 TypeName = element is ElementType ? null : type?.Name,
                 FamilyName = familySymbol?.Family?.Name,
                 LevelName = levelName,
@@ -111,7 +111,7 @@ namespace RevMate.Revit.Services
                     Name = parameter.Definition.Name,
                     Id = RevitId.ToLong(parameter.Id),
                     StorageType = parameter.StorageType.ToString(),
-                    Value = GetParameterValue(parameter),
+                    Value = ParameterService.GetValueText(parameter),
                     IsReadOnly = parameter.IsReadOnly,
                     IsShared = parameter.IsShared,
                     IsBuiltIn = isBuiltIn
@@ -125,44 +125,6 @@ namespace RevMate.Revit.Services
             });
 
             return result;
-        }
-
-        private static string GetParameterValue(Parameter parameter)
-        {
-            try
-            {
-                string text = parameter.AsValueString();
-                if (!string.IsNullOrEmpty(text))
-                {
-                    return text;
-                }
-            }
-            catch (Exception)
-            {
-                // У некоторых параметров нет строкового представления; ниже — сырое значение.
-            }
-
-            try
-            {
-                switch (parameter.StorageType)
-                {
-                    case StorageType.String:
-                        return parameter.AsString();
-                    case StorageType.Integer:
-                        return parameter.AsInteger().ToString(CultureInfo.InvariantCulture);
-                    case StorageType.Double:
-                        return parameter.AsDouble().ToString("0.###", CultureInfo.InvariantCulture);
-                    case StorageType.ElementId:
-                        return RevitId.ToLong(parameter.AsElementId())
-                            .ToString(CultureInfo.InvariantCulture);
-                    default:
-                        return null;
-                }
-            }
-            catch (Exception)
-            {
-                return null;
-            }
         }
 
         private static string SafeName(Element element)
@@ -186,6 +148,19 @@ namespace RevMate.Revit.Services
             catch (Exception)
             {
                 return null;
+            }
+        }
+
+        private static long SafeCategoryId(Element element)
+        {
+            try
+            {
+                Category category = element.Category;
+                return category == null ? -1 : RevitId.ToLong(category.Id);
+            }
+            catch (Exception)
+            {
+                return -1;
             }
         }
 

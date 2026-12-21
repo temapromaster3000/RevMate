@@ -183,5 +183,63 @@ namespace RevMate.Revit.Services
                 return null;
             }
         }
+
+        public static ViewPlan CreatePlan(
+            Document document,
+            ElementId viewFamilyTypeId,
+            ElementId levelId,
+            string name)
+        {
+            ViewPlan view = ViewPlan.Create(document, viewFamilyTypeId, levelId);
+            view.Name = name;
+            return view;
+        }
+
+        public static ViewSchedule CreateSchedule(
+            Document document,
+            ElementId categoryId,
+            string name)
+        {
+            ViewSchedule schedule = ViewSchedule.CreateSchedule(document, categoryId);
+            schedule.Name = name;
+            return schedule;
+        }
+
+        public static bool IsGraphicalView(ViewType viewType)
+        {
+            switch (viewType)
+            {
+                case ViewType.FloorPlan:
+                case ViewType.CeilingPlan:
+                case ViewType.Elevation:
+                case ViewType.ThreeD:
+                case ViewType.DraftingView:
+                case ViewType.Legend:
+                case ViewType.EngineeringPlan:
+                case ViewType.AreaPlan:
+                case ViewType.Section:
+                case ViewType.Detail:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        public static ViewFamilyType GetDefaultFloorPlanType(Document document)
+        {
+            FilteredElementCollector collector =
+                new FilteredElementCollector(document).OfClass(typeof(ViewFamilyType));
+
+            foreach (Element element in collector)
+            {
+                ViewFamilyType type = element as ViewFamilyType;
+                if (type != null && type.ViewFamily == ViewFamily.FloorPlan)
+                {
+                    return type;
+                }
+            }
+
+            return null;
+        }
     }
 }

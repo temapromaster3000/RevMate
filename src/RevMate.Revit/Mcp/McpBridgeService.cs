@@ -297,6 +297,11 @@ namespace RevMate.Revit.Mcp
             }
         }
 
+        public void ClearPreviews()
+        {
+            _dispatcher.ClearPreviews();
+        }
+
         public void RefreshDocumentInfo(Document document)
         {
             try

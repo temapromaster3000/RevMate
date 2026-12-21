@@ -59,5 +59,29 @@ namespace RevMate.Revit.Services
 
             return result;
         }
+
+        public static ViewSheet CreateSheet(
+            Document document,
+            string number,
+            string name,
+            ElementId titleBlockTypeId)
+        {
+            ViewSheet sheet = ViewSheet.Create(
+                document,
+                titleBlockTypeId ?? ElementId.InvalidElementId);
+
+            sheet.SheetNumber = number;
+            sheet.Name = name;
+            return sheet;
+        }
+
+        public static Viewport PlaceView(
+            Document document,
+            ViewSheet sheet,
+            View view,
+            XYZ point)
+        {
+            return Viewport.Create(document, sheet.Id, view.Id, point);
+        }
     }
 }

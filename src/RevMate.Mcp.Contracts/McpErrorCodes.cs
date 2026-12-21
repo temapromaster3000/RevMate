@@ -15,6 +15,9 @@ namespace RevMate.Mcp.Contracts
         public const string InvalidArgument = "INVALID_ARGUMENT";
         public const string InvalidView = "INVALID_VIEW";
         public const string ElementNotVisible = "ELEMENT_NOT_VISIBLE";
+        public const string ParameterNotFound = "PARAMETER_NOT_FOUND";
+        public const string ParameterReadOnly = "PARAMETER_READ_ONLY";
+        public const string InvalidParameterValue = "INVALID_PARAMETER_VALUE";
         public const string Internal = "INTERNAL_ERROR";
         public const string ProtocolMismatch = "PROTOCOL_MISMATCH";
         public const string BridgeUnavailable = "BRIDGE_UNAVAILABLE";

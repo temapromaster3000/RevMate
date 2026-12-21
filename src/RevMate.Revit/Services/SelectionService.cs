@@ -349,32 +349,12 @@ namespace RevMate.Revit.Services
                     "В документе нет активного вида.");
             }
 
-            if (!IsGraphicalView(view.ViewType))
+            if (!ViewService.IsGraphicalView(view.ViewType))
             {
                 throw new RevitServiceException(
                     McpErrorCodes.InvalidView,
                     "Активный вид " + view.ViewType +
                     " не поддерживает зум. Переключитесь на вид модели через activate_view.");
-            }
-        }
-
-        private static bool IsGraphicalView(ViewType viewType)
-        {
-            switch (viewType)
-            {
-                case ViewType.FloorPlan:
-                case ViewType.CeilingPlan:
-                case ViewType.Elevation:
-                case ViewType.ThreeD:
-                case ViewType.DraftingView:
-                case ViewType.Legend:
-                case ViewType.EngineeringPlan:
-                case ViewType.AreaPlan:
-                case ViewType.Section:
-                case ViewType.Detail:
-                    return true;
-                default:
-                    return false;
             }
         }
     }

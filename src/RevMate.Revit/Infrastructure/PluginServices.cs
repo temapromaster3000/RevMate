@@ -33,7 +33,11 @@ namespace RevMate.Revit.Infrastructure
                 application.ControlledApplication.DocumentSavedAs +=
                     (sender, args) => _mcp?.RefreshDocumentInfo(args.Document);
                 application.ControlledApplication.DocumentClosed +=
-                    (sender, args) => _mcp?.RefreshDocumentInfo(null);
+                    (sender, args) =>
+                    {
+                        _mcp?.RefreshDocumentInfo(null);
+                        _mcp?.ClearPreviews();
+                    };
 
                 _mcp.Initialize();
                 _mcp.StartIfEnabled();

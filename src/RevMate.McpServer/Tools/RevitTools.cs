@@ -169,8 +169,8 @@ public sealed class RevitTools
 
     [McpServerTool]
     [Description(
-        "Returns one Revit element by id: category, type, family, level, owner view and flags. " +
-        "Read-only.")]
+        "Returns one Revit element by id: category, categoryId, type, family, level, owner view " +
+        "and flags. Use categoryId for preview_create_schedule. Read-only.")]
     public Task<string> GetElement(
         int elementId,
         int? instancePid = null,
@@ -269,6 +269,219 @@ public sealed class RevitTools
             "activate_view",
             new ActivateViewArgs { ViewId = viewId },
             McpProtocol.NavigationTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Builds a preview of changing parameters of one element. Does not modify the model. " +
+        "Each change identifies a parameter by name or parameterId (from get_parameters) and a " +
+        "new value as text: text for String, integer for Integer (0/1 for yes/no), number in " +
+        "project units for Double, element id for ElementId. Returns previewId, old/new values " +
+        "and warnings. Requires the write switch enabled (otherwise WRITE_DISABLED). Call " +
+        "apply_set_parameters with the previewId to apply; the whole change is one undo step. " +
+        "instancePid is optional.")]
+    public Task<string> PreviewSetParameters(
+        int elementId,
+        ParameterChangeInput[]? changes = null,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "preview_set_parameters",
+            new PreviewSetParametersArgs
+            {
+                ElementId = elementId,
+                Changes = changes?.Select(change => new ParameterChangeArgs
+                {
+                    Name = change?.Name,
+                    ParameterId = change?.ParameterId,
+                    Value = change?.Value
+                }).ToList()
+            },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Applies exactly the parameter change previously built by preview_set_parameters. " +
+        "The previewId is single-use; expired or stale preview fails with PREVIEW_EXPIRED and " +
+        "must be previewed again. Requires the write switch enabled (WRITE_DISABLED) and a " +
+        "writable document (READ_ONLY_DOCUMENT). The whole change is one undo step (Ctrl+Z). " +
+        "instancePid is optional.")]
+    public Task<string> ApplySetParameters(
+        string previewId,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "apply_set_parameters",
+            new PreviewRefArgs { PreviewId = previewId },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Builds a preview of creating a sheet with the given number, name and optional title block " +
+        "type id (titleBlockId from get_element of a title block family symbol). Does not modify " +
+        "the model. Validates that the sheet number is free. Returns previewId and warnings. " +
+        "Requires the write switch enabled. Apply with apply_create_sheet. instancePid is optional.")]
+    public Task<string> PreviewCreateSheet(
+        string number,
+        string name,
+        int? titleBlockId = null,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "preview_create_sheet",
+            new PreviewCreateSheetArgs { Number = number, Name = name, TitleBlockId = titleBlockId },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Applies the sheet creation previously built by preview_create_sheet. previewId is " +
+        "single-use; expired preview fails with PREVIEW_EXPIRED. Requires the write switch enabled. " +
+        "One undo step (Ctrl+Z). instancePid is optional.")]
+    public Task<string> ApplyCreateSheet(
+        string previewId,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "apply_create_sheet",
+            new PreviewRefArgs { PreviewId = previewId },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Builds a preview of placing an existing view on a sheet. x and y are the center point in " +
+        "project units (see status.lengthUnit). Validates the view, sheet and that the view is not " +
+        "already placed. Does not modify the model. Returns previewId. Requires the write switch " +
+        "enabled. Apply with apply_place_view. instancePid is optional.")]
+    public Task<string> PreviewPlaceView(
+        int viewId,
+        int sheetId,
+        double x,
+        double y,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "preview_place_view",
+            new PreviewPlaceViewArgs { ViewId = viewId, SheetId = sheetId, X = x, Y = y },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Applies the view placement previously built by preview_place_view. previewId is " +
+        "single-use; expired preview fails with PREVIEW_EXPIRED. Requires the write switch enabled. " +
+        "One undo step (Ctrl+Z). instancePid is optional.")]
+    public Task<string> ApplyPlaceView(
+        string previewId,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "apply_place_view",
+            new PreviewRefArgs { PreviewId = previewId },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Builds a preview of creating a floor plan view for a level (levelId from list_levels) with " +
+        "a unique name. Optional viewFamilyTypeId selects a plan ViewFamilyType; by default the " +
+        "first floor plan type is used. Does not modify the model. Returns previewId. Requires the " +
+        "write switch enabled. Apply with apply_create_view. instancePid is optional.")]
+    public Task<string> PreviewCreateView(
+        int levelId,
+        string name,
+        int? viewFamilyTypeId = null,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "preview_create_view",
+            new PreviewCreateViewArgs
+            {
+                LevelId = levelId,
+                Name = name,
+                ViewFamilyTypeId = viewFamilyTypeId
+            },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Applies the view creation previously built by preview_create_view. previewId is " +
+        "single-use; expired preview fails with PREVIEW_EXPIRED. Requires the write switch enabled. " +
+        "One undo step (Ctrl+Z). instancePid is optional.")]
+    public Task<string> ApplyCreateView(
+        string previewId,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "apply_create_view",
+            new PreviewRefArgs { PreviewId = previewId },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Builds a preview of creating an empty schedule for a category (categoryId is the built-in " +
+        "category id, negative for most categories) with a unique name. Does not modify the model. " +
+        "Returns previewId and warnings. Requires the write switch enabled. Apply with " +
+        "apply_create_schedule. instancePid is optional.")]
+    public Task<string> PreviewCreateSchedule(
+        int categoryId,
+        string name,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "preview_create_schedule",
+            new PreviewCreateScheduleArgs { CategoryId = categoryId, Name = name },
+            McpProtocol.WriteTimeoutMs,
+            cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description(
+        "Applies the schedule creation previously built by preview_create_schedule. previewId is " +
+        "single-use; expired preview fails with PREVIEW_EXPIRED. Requires the write switch enabled. " +
+        "One undo step (Ctrl+Z). instancePid is optional.")]
+    public Task<string> ApplyCreateSchedule(
+        string previewId,
+        int? instancePid = null,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteAsync(
+            instancePid,
+            "apply_create_schedule",
+            new PreviewRefArgs { PreviewId = previewId },
+            McpProtocol.WriteTimeoutMs,
             cancellationToken);
     }
 
