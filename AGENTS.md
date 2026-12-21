@@ -80,6 +80,11 @@ dotnet build build\RevMate.sln -c Debug.R27
 - Новый UI-компонент сначала добавляем в общий набор стилей, потом используем в модулях.
 - `Run.Text` в WPF по умолчанию `TwoWay`: для read-only свойств обязательно указывать `Mode=OneWay`.
 
+## Навыки и агенты
+
+- Используем только навыки этого репозитория: `.opencode/skills/` и `.agents/skills/`. Глобальные навыки других проектов (например, Nodus из `~/.config/opencode/skills/`) не загружаем, даже если описание совпало с задачей.
+- Сабагенты и правила берём из этого репозитория; глобальные агенты других проектов не применяем.
+
 ## Revit API: MCP `revit-api-docs`
 
 - Локальный MCP-сервер: `tools/Rvt_Docs_MCP-windows.exe` — форк <https://github.com/Alexandrisius/Rvt_Docs_MCP>.
