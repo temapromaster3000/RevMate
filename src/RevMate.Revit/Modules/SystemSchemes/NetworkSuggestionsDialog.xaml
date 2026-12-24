@@ -1,0 +1,162 @@
+<ui:RevMateDialog x:Class="RevMate.Revit.Modules.SystemSchemes.NetworkSuggestionsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:RevMate.Revit.UI"
+        Title="RevMate — Поиск сетей"
+        Width="760"
+        Height="620"
+        MinWidth="620"
+        MinHeight="460"
+        ResizeMode="CanResize"
+        Loaded="Dialog_Loaded">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Поиск сетей" Style="{DynamicResource RevMate.Text.Title}" />
+            <TextBlock Text="Системы попадают в одну сеть, если их торцы направлены навстречу друг другу и лежат в пределах допусков; соединённые концы разных систем тоже учитываются. Можно выбрать несколько сетей (Ctrl/Shift) — для каждой будет создана отдельная 3D-схема."
+                       Style="{DynamicResource RevMate.Text.Subtitle}"
+                       TextWrapping="Wrap"
+                       Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1"
+                Style="{DynamicResource RevMate.Card}"
+                Padding="12"
+                Margin="0,16,0,12">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="Макс. зазор, мм" Style="{DynamicResource RevMate.Text.Caption}" />
+                        <TextBox x:Name="MaxGapBox"
+                                 Text="100"
+                                 Style="{DynamicResource RevMate.TextBox}"
+                                 Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="Макс. смещение, мм" Style="{DynamicResource RevMate.Text.Caption}" />
+                        <TextBox x:Name="MaxOffsetBox"
+                                 Text="20"
+                                 Style="{DynamicResource RevMate.TextBox}"
+                                 Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="Макс. угол, °" Style="{DynamicResource RevMate.Text.Caption}" />
+                        <TextBox x:Name="MaxAngleBox"
+                                 Text="10"
+                                 Style="{DynamicResource RevMate.TextBox}"
+                                 Margin="0,4,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="3"
+                            Content="Пересчитать"
+                            Style="{DynamicResource RevMate.Button.Secondary}"
+                            Padding="12,6"
+                            VerticalAlignment="Bottom"
+                            Click="Recalculate_Click" />
+                </Grid>
+
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox x:Name="IncludeTwoPipeBox"
+                              Grid.Column="0"
+                              Content="Искать двухтрубные сети (подача и обратка)"
+                              ToolTip="Объединять линии подачи и обратки в одну сеть, если они подключены к одному оборудованию или их концы рядом."
+                              Style="{DynamicResource RevMate.CheckBox}"
+                              VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Расст. в паре, мм"
+                                   Style="{DynamicResource RevMate.Text.Caption}"
+                                   VerticalAlignment="Center" />
+                        <TextBox x:Name="MaxTwoPipeDistanceBox"
+                                 Text="500"
+                                 Style="{DynamicResource RevMate.TextBox}"
+                                 Width="64"
+                                 Margin="6,0,0,0" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock x:Name="ToleranceErrorText"
+                           Style="{DynamicResource RevMate.Text.Caption}"
+                           Foreground="{DynamicResource RevMate.Brush.Error}"
+                           TextWrapping="Wrap"
+                           Margin="0,8,0,0"
+                           Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Style="{DynamicResource RevMate.Card}" Padding="8">
+            <Grid>
+                <ListBox x:Name="ResultsList"
+                         Style="{DynamicResource RevMate.ListBox}"
+                         SelectionMode="Extended"
+                         SelectionChanged="ResultsList_SelectionChanged"
+                         MouseDoubleClick="ResultsList_MouseDoubleClick">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}"
+                                           Style="{DynamicResource RevMate.Text.Body}"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding NamesText}"
+                                           Style="{DynamicResource RevMate.Text.Body}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding DetailsText}"
+                                           Style="{DynamicResource RevMate.Text.Caption}"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel x:Name="EmptyPanel"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Visibility="Collapsed">
+                    <TextBlock Text="Продолжений не найдено."
+                               Style="{DynamicResource RevMate.Text.Body}"
+                               FontSize="14"
+                               TextAlignment="Center" />
+                    <TextBlock Text="Увеличьте макс. зазор или смещение и нажмите «Пересчитать»."
+                               Style="{DynamicResource RevMate.Text.Caption}"
+                               TextAlignment="Center"
+                               Margin="0,6,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,16,0,0">
+            <Button Content="Отмена"
+                    MinWidth="110"
+                    Margin="0,0,8,0"
+                    Style="{DynamicResource RevMate.Button.Secondary}"
+                    Click="Cancel_Click" />
+            <Button x:Name="SelectButton"
+                    Content="Выбрать сети"
+                    MinWidth="130"
+                    Style="{DynamicResource RevMate.Button.Primary}"
+                    IsEnabled="False"
+                    Click="Select_Click" />
+        </StackPanel>
+    </Grid>
+</ui:RevMateDialog>

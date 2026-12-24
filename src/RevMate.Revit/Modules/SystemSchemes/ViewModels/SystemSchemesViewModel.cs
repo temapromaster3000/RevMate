@@ -36,6 +36,10 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
         private bool _isParameterConflict;
         private SystemSchemeSystemViewModel _selectionAnchor;
         private bool _applyingSelection;
+        private bool _hideCreated;
+        private readonly List<SystemNetworkSuggestion> _networkGroups =
+            new List<SystemNetworkSuggestion>();
+        private bool _isGroupedMode;
 
         public SystemSchemesViewModel(
             Document document,
@@ -128,6 +132,58 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                 _searchText = value;
                 OnPropertyChanged();
                 SystemsView.Refresh();
+                RaiseListState();
+            }
+        }
+
+        public bool HideCreated
+        {
+            get { return _hideCreated; }
+            set
+            {
+                if (_hideCreated == value)
+                {
+                    return;
+                }
+
+                _hideCreated = value;
+                OnPropertyChanged();
+
+                if (_hideCreated)
+                {
+                    bool changed = false;
+                    _applyingSelection = true;
+                    try
+                    {
+                        foreach (SystemSchemeSystemViewModel system in Systems)
+                        {
+                            if (system.HasScheme && system.IsSelected)
+                            {
+                                system.IsSelected = false;
+                                changed = true;
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        _applyingSelection = false;
+                    }
+
+                    if (changed)
+                    {
+                        _selectionAnchor = null;
+                        ClearNetworkGroups();
+                        if (!_isCombinedNameEdited)
+                        {
+                            UpdateAutoCombinedName();
+                        }
+
+                        RaiseSystemState();
+                    }
+                }
+
+                SystemsView.Refresh();
+                RaiseListState();
             }
         }
 
@@ -147,15 +203,36 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             }
         }
 
+        public bool HasNetworkGroups
+        {
+            get { return _networkGroups.Count > 0; }
+        }
+
         public bool IsSeparateMode
         {
-            get { return !_isCombinedMode; }
+            get { return !_isCombinedMode && !_isGroupedMode; }
             set
             {
-                if (value && _isCombinedMode)
+                if (!value || (!_isCombinedMode && !_isGroupedMode))
                 {
-                    IsCombinedMode = false;
+                    return;
                 }
+
+                if (_isCombinedMode)
+                {
+                    _isCombinedMode = false;
+                    OnPropertyChanged(nameof(IsCombinedMode));
+                }
+
+                if (_isGroupedMode)
+                {
+                    _isGroupedMode = false;
+                    OnPropertyChanged(nameof(IsGroupedMode));
+                }
+
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SelectionSummary));
+                OnPropertyChanged(nameof(CanCreate));
             }
         }
 
@@ -170,6 +247,42 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                 }
 
                 _isCombinedMode = value;
+                if (value && _isGroupedMode)
+                {
+                    _isGroupedMode = false;
+                    OnPropertyChanged(nameof(IsGroupedMode));
+                }
+
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsSeparateMode));
+                OnPropertyChanged(nameof(SelectionSummary));
+                OnPropertyChanged(nameof(CanCreate));
+            }
+        }
+
+        public bool IsGroupedMode
+        {
+            get { return _isGroupedMode; }
+            set
+            {
+                if (_isGroupedMode == value)
+                {
+                    return;
+                }
+
+                if (value && _networkGroups.Count == 0)
+                {
+                    OnPropertyChanged();
+                    return;
+                }
+
+                _isGroupedMode = value;
+                if (value && _isCombinedMode)
+                {
+                    _isCombinedMode = false;
+                    OnPropertyChanged(nameof(IsCombinedMode));
+                }
+
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsSeparateMode));
                 OnPropertyChanged(nameof(SelectionSummary));
@@ -320,6 +433,31 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             get { return Systems.Count == 0; }
         }
 
+        public bool IsListEmptyVisible
+        {
+            get { return SystemsView.IsEmpty; }
+        }
+
+        public string EmptyTitle
+        {
+            get
+            {
+                return Systems.Count == 0
+                    ? "В модели нет инженерных систем."
+                    : "Нет систем для отображения.";
+            }
+        }
+
+        public string EmptyHint
+        {
+            get
+            {
+                return Systems.Count == 0
+                    ? "Создайте системы трубопроводов, воздуховодов или электрики в Revit."
+                    : "Снимите фильтр «Скрыть созданные» или измените строку поиска.";
+            }
+        }
+
         public bool IsNoBaseViewsVisible
         {
             get { return BaseViews.Count == 0; }
@@ -327,7 +465,7 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
 
         public string SystemsBadgeText
         {
-            get { return Systems.Count + " шт."; }
+            get { return SystemsView.Cast<SystemSchemeSystemViewModel>().Count() + " шт."; }
         }
 
         public int SelectedSystemCount
@@ -343,6 +481,12 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                 if (count == 0)
                 {
                     return "Выберите инженерные системы для создания схем.";
+                }
+
+                if (IsGroupedMode)
+                {
+                    return "Выбрано систем: " + count + ". Будет создано схем: " +
+                           _networkGroups.Count + " — по одной на каждую выбранную сеть.";
                 }
 
                 if (IsCombinedMode)
@@ -364,6 +508,11 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                     return false;
                 }
 
+                if (IsGroupedMode)
+                {
+                    return _networkGroups.Count > 0;
+                }
+
                 return !IsCombinedMode || !string.IsNullOrWhiteSpace(EffectiveCombinedName);
             }
         }
@@ -374,6 +523,16 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                 Systems.Where(system => system.IsSelected).Select(system => system.Id));
             long? previousBaseViewId = SelectedBaseView?.Id;
             _selectionAnchor = null;
+            bool hadGroups = _networkGroups.Count > 0;
+            _networkGroups.Clear();
+            _isGroupedMode = false;
+            if (hadGroups)
+            {
+                OnPropertyChanged(nameof(HasNetworkGroups));
+                OnPropertyChanged(nameof(IsGroupedMode));
+                OnPropertyChanged(nameof(IsCombinedMode));
+                OnPropertyChanged(nameof(IsSeparateMode));
+            }
 
             foreach (SystemSchemeSystemViewModel system in Systems)
             {
@@ -384,7 +543,8 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             foreach (MepSystemInfo info in _service.LoadSystems(_document))
             {
                 SystemSchemeSystemViewModel viewModel = new SystemSchemeSystemViewModel(info);
-                viewModel.IsSelected = selectedIds.Contains(info.Id);
+                viewModel.IsSelected = selectedIds.Contains(info.Id) &&
+                                       !(_hideCreated && info.HasScheme);
                 viewModel.PropertyChanged += System_PropertyChanged;
                 Systems.Add(viewModel);
             }
@@ -426,10 +586,8 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             }
 
             RaiseSystemState();
-            OnPropertyChanged(nameof(HasSystems));
-            OnPropertyChanged(nameof(IsNoSystemsVisible));
+            RaiseListState();
             OnPropertyChanged(nameof(IsNoBaseViewsVisible));
-            OnPropertyChanged(nameof(SystemsBadgeText));
         }
 
         public void SetBusy(bool isBusy, string text)
@@ -440,12 +598,14 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
 
         public void SelectAllVisible()
         {
+            ClearNetworkGroups();
             ApplySelection(SystemsView.Cast<SystemSchemeSystemViewModel>(), true);
             _selectionAnchor = null;
         }
 
         public void ClearSelection()
         {
+            ClearNetworkGroups();
             ApplySelection(Systems, false);
             _selectionAnchor = null;
         }
@@ -481,6 +641,7 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             bool newState = !target.IsSelected;
             int from = Math.Min(anchorIndex, targetIndex);
             int to = Math.Max(anchorIndex, targetIndex);
+            ClearNetworkGroups();
             ApplySelection(visible.GetRange(from, to - from + 1), newState);
         }
 
@@ -507,6 +668,102 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             RaiseSystemState();
         }
 
+        public IReadOnlyList<SystemNetworkSuggestion> FindNetworks(SystemNetworkSearchOptions options)
+        {
+            return _service.FindContinuationNetworks(_document, options);
+        }
+
+        public void ApplyNetworkSuggestions(IReadOnlyList<SystemNetworkSuggestion> suggestions)
+        {
+            if (suggestions == null)
+            {
+                return;
+            }
+
+            List<SystemNetworkSuggestion> valid = suggestions
+                .Where(item => item != null && item.SystemIds != null && item.SystemIds.Count > 0)
+                .ToList();
+            if (valid.Count == 0)
+            {
+                return;
+            }
+
+            HashSet<long> selectedIds = new HashSet<long>();
+            foreach (SystemNetworkSuggestion suggestion in valid)
+            {
+                selectedIds.UnionWith(suggestion.SystemIds);
+            }
+
+            _selectionAnchor = null;
+            if (!string.IsNullOrEmpty(_searchText))
+            {
+                SearchText = string.Empty;
+            }
+
+            _applyingSelection = true;
+            try
+            {
+                foreach (SystemSchemeSystemViewModel system in Systems)
+                {
+                    system.IsSelected = selectedIds.Contains(system.Id) &&
+                                        !(_hideCreated && system.HasScheme);
+                }
+            }
+            finally
+            {
+                _applyingSelection = false;
+            }
+
+            _networkGroups.Clear();
+            _networkGroups.AddRange(valid);
+            _isCombinedNameEdited = false;
+
+            if (valid.Count > 1)
+            {
+                _isCombinedMode = false;
+                _isGroupedMode = true;
+            }
+            else
+            {
+                _isGroupedMode = false;
+                _isCombinedMode = true;
+                UpdateAutoCombinedName();
+            }
+
+            OnPropertyChanged(nameof(HasNetworkGroups));
+            OnPropertyChanged(nameof(IsGroupedMode));
+            OnPropertyChanged(nameof(IsCombinedMode));
+            OnPropertyChanged(nameof(IsSeparateMode));
+            RaiseSystemState();
+        }
+
+        private void ClearNetworkGroups()
+        {
+            if (_networkGroups.Count == 0)
+            {
+                return;
+            }
+
+            _networkGroups.Clear();
+            bool changedMode = false;
+            if (_isGroupedMode)
+            {
+                _isGroupedMode = false;
+                _isCombinedMode = true;
+                changedMode = true;
+            }
+
+            OnPropertyChanged(nameof(HasNetworkGroups));
+            OnPropertyChanged(nameof(IsGroupedMode));
+            if (changedMode)
+            {
+                OnPropertyChanged(nameof(IsCombinedMode));
+                OnPropertyChanged(nameof(IsSeparateMode));
+            }
+
+            RaiseSystemState();
+        }
+
         public bool TryValidate(out string error)
         {
             if (IsReadOnly)
@@ -527,6 +784,27 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                 return false;
             }
 
+            if (IsGroupedMode)
+            {
+                if (_networkGroups.Count == 0)
+                {
+                    error = "Не выбрано ни одной найденной сети.";
+                    return false;
+                }
+
+                foreach (SystemNetworkSuggestion group in _networkGroups)
+                {
+                    if (string.IsNullOrWhiteSpace(BuildNetworkGroupName(group)))
+                    {
+                        error = "Не удалось определить имя схемы для одной из сетей.";
+                        return false;
+                    }
+                }
+
+                error = null;
+                return true;
+            }
+
             if (IsCombinedMode && string.IsNullOrWhiteSpace(EffectiveCombinedName))
             {
                 error = "Укажите имя общей схемы.";
@@ -541,12 +819,29 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
         {
             SystemSchemeOptions options = new SystemSchemeOptions
             {
-                IsCombined = IsCombinedMode,
-                CombinedName = IsCombinedMode ? EffectiveCombinedName : null,
+                IsCombined = !IsGroupedMode && IsCombinedMode,
+                CombinedName = !IsGroupedMode && IsCombinedMode ? EffectiveCombinedName : null,
                 Prefix = Prefix,
                 BaseViewId = SelectedBaseView?.Id ?? -1,
                 LockViews = LockViews
             };
+
+            if (IsGroupedMode)
+            {
+                foreach (SystemNetworkSuggestion group in _networkGroups)
+                {
+                    SystemSchemeGroupOptions groupOptions = new SystemSchemeGroupOptions
+                    {
+                        ViewName = BuildNetworkGroupName(group)
+                    };
+                    if (group.SystemIds != null)
+                    {
+                        groupOptions.SystemIds.AddRange(group.SystemIds);
+                    }
+
+                    options.Groups.Add(groupOptions);
+                }
+            }
 
             foreach (SystemSchemeSystemViewModel system in Systems.Where(item => item.IsSelected))
             {
@@ -567,6 +862,11 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
         {
             SystemSchemeSystemViewModel system = item as SystemSchemeSystemViewModel;
             if (system == null)
+            {
+                return false;
+            }
+
+            if (_hideCreated && system.HasScheme)
             {
                 return false;
             }
@@ -594,6 +894,34 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                 .Where(system => system.IsSelected)
                 .Select(system => system.Name)
                 .ToList();
+            if (names.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            string prefix = (Prefix ?? string.Empty).Trim();
+            return prefix + string.Join("+", names);
+        }
+
+        private string BuildNetworkGroupName(SystemNetworkSuggestion group)
+        {
+            if (group == null)
+            {
+                return string.Empty;
+            }
+
+            List<string> names = new List<string>();
+            if (group.SystemNames != null)
+            {
+                foreach (string name in group.SystemNames)
+                {
+                    if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        names.Add(name.Trim());
+                    }
+                }
+            }
+
             if (names.Count == 0)
             {
                 return string.Empty;
@@ -634,6 +962,7 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
                 return;
             }
 
+            ClearNetworkGroups();
             _selectionAnchor = sender as SystemSchemeSystemViewModel ?? _selectionAnchor;
             if (!_isCombinedNameEdited)
             {
@@ -648,6 +977,16 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             OnPropertyChanged(nameof(SelectedSystemCount));
             OnPropertyChanged(nameof(SelectionSummary));
             OnPropertyChanged(nameof(CanCreate));
+        }
+
+        private void RaiseListState()
+        {
+            OnPropertyChanged(nameof(HasSystems));
+            OnPropertyChanged(nameof(IsNoSystemsVisible));
+            OnPropertyChanged(nameof(IsListEmptyVisible));
+            OnPropertyChanged(nameof(EmptyTitle));
+            OnPropertyChanged(nameof(EmptyHint));
+            OnPropertyChanged(nameof(SystemsBadgeText));
         }
 
         private void OnPropertyChanged([CallerMemberName] string propertyName = null)

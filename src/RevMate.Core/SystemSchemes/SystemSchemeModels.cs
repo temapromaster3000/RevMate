@@ -13,6 +13,8 @@ namespace RevMate.Core.SystemSchemes
         public string Kind { get; set; }
 
         public int ElementCount { get; set; }
+
+        public bool HasScheme { get; set; }
     }
 
     public sealed class View3DInfo
@@ -46,9 +48,12 @@ namespace RevMate.Core.SystemSchemes
         public SystemSchemeOptions()
         {
             SelectedSystemIds = new List<long>();
+            Groups = new List<SystemSchemeGroupOptions>();
         }
 
         public List<long> SelectedSystemIds { get; set; }
+
+        public List<SystemSchemeGroupOptions> Groups { get; set; }
 
         public bool IsCombined { get; set; }
 
@@ -59,6 +64,18 @@ namespace RevMate.Core.SystemSchemes
         public long BaseViewId { get; set; }
 
         public bool LockViews { get; set; }
+    }
+
+    public sealed class SystemSchemeGroupOptions
+    {
+        public SystemSchemeGroupOptions()
+        {
+            SystemIds = new List<long>();
+        }
+
+        public string ViewName { get; set; }
+
+        public List<long> SystemIds { get; set; }
     }
 
     public sealed class SystemSchemeReport

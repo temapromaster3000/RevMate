@@ -49,6 +49,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
@@ -98,11 +99,23 @@
                             <Button Content="Снять"
                                     Style="{DynamicResource RevMate.Button.Secondary}"
                                     Padding="10,6"
+                                    Margin="0,0,6,0"
                                     Click="ClearSelection_Click" />
+                            <Button Content="Найти сети"
+                                    ToolTip="Найти системы, которые являются продолжением друг друга, и выбрать сеть для общей схемы."
+                                    Style="{DynamicResource RevMate.Button.Secondary}"
+                                    Padding="10,6"
+                                    Click="FindNetworks_Click" />
                         </StackPanel>
                     </Grid>
 
-                    <DataGrid Grid.Row="2"
+                    <CheckBox Grid.Row="2"
+                              Content="Скрыть системы с уже созданными схемами"
+                              Style="{DynamicResource RevMate.CheckBox}"
+                              IsChecked="{Binding HideCreated, Mode=TwoWay}"
+                              Margin="4,0,4,8" />
+
+                    <DataGrid Grid.Row="3"
                               ItemsSource="{Binding SystemsView}"
                               Style="{DynamicResource RevMate.DataGrid}"
                               PreviewMouseLeftButtonDown="SystemsGrid_PreviewMouseLeftButtonDown">
@@ -189,16 +202,16 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <Border Grid.Row="2"
+                    <Border Grid.Row="3"
                             Background="{DynamicResource RevMate.Brush.Card}"
-                            Visibility="{Binding IsNoSystemsVisible, Converter={StaticResource RevMate.BoolToVisibility}}"
+                            Visibility="{Binding IsListEmptyVisible, Converter={StaticResource RevMate.BoolToVisibility}}"
                             IsHitTestVisible="False">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="В модели нет инженерных систем."
+                            <TextBlock Text="{Binding EmptyTitle}"
                                        Style="{DynamicResource RevMate.Text.Body}"
                                        FontSize="14"
                                        TextAlignment="Center" />
-                            <TextBlock Text="Создайте системы трубопроводов, воздуховодов или электрики в Revit."
+                            <TextBlock Text="{Binding EmptyHint}"
                                        Style="{DynamicResource RevMate.Text.Caption}"
                                        TextAlignment="Center"
                                        Margin="0,6,0,0" />
@@ -267,6 +280,18 @@
                                      Margin="0,8,0,0">
                             <TextBlock Text="Одна схема для всех выбранных систем" TextWrapping="Wrap" />
                         </RadioButton>
+                        <RadioButton GroupName="SchemeMode"
+                                     Style="{DynamicResource RevMate.RadioButton}"
+                                     IsChecked="{Binding IsGroupedMode, Mode=TwoWay}"
+                                     Visibility="{Binding HasNetworkGroups, Converter={StaticResource RevMate.BoolToVisibility}}"
+                                     Margin="0,8,0,0">
+                            <TextBlock Text="Одна схема на каждую выбранную сеть" TextWrapping="Wrap" />
+                        </RadioButton>
+                        <TextBlock Text="Имена схем: префикс + имена систем группы через «+»."
+                                   Style="{DynamicResource RevMate.Text.Caption}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0"
+                                   Visibility="{Binding IsGroupedMode, Converter={StaticResource RevMate.BoolToVisibility}}" />
 
                         <StackPanel Margin="0,10,0,0"
                                     Visibility="{Binding IsCombinedMode, Converter={StaticResource RevMate.BoolToVisibility}}">

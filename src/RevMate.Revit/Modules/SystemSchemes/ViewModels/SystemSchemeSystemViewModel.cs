@@ -18,6 +18,7 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
             TypeName = info.TypeName;
             Kind = info.Kind;
             ElementCount = info.ElementCount;
+            HasScheme = info.HasScheme;
         }
 
         public long Id { get; private set; }
@@ -29,6 +30,8 @@ namespace RevMate.Revit.Modules.SystemSchemes.ViewModels
         public string Kind { get; private set; }
 
         public int ElementCount { get; private set; }
+
+        public bool HasScheme { get; private set; }
 
         public string TypeNameDisplay
         {

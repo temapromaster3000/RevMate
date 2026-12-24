@@ -123,6 +123,21 @@ namespace RevMate.Revit.Modules.SystemSchemes
             _viewModel.ClearSelection();
         }
 
+        private void FindNetworks_Click(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel.IsBusy)
+            {
+                return;
+            }
+
+            NetworkSuggestionsDialog dialog = new NetworkSuggestionsDialog(_viewModel.FindNetworks);
+            dialog.Owner = this;
+            if (dialog.ShowDialog() == true && dialog.SelectedSuggestions.Count > 0)
+            {
+                _viewModel.ApplyNetworkSuggestions(dialog.SelectedSuggestions);
+            }
+        }
+
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
             Close();

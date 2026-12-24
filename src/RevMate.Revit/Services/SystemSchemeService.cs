@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Autodesk.Revit.ApplicationServices;
@@ -8,6 +9,7 @@ using Autodesk.Revit.DB.Electrical;
 using Autodesk.Revit.DB.Mechanical;
 using Autodesk.Revit.DB.Plumbing;
 using RevMate.Core.SystemSchemes;
+using RevMate.Revit.Infrastructure;
 
 namespace RevMate.Revit.Services
 {
@@ -29,16 +31,227 @@ namespace RevMate.Revit.Services
         public IReadOnlyList<MepSystemInfo> LoadSystems(Document document)
         {
             RequireDocument(document);
-            return CollectSystemEntries(document)
+            List<SystemEntry> entries = CollectSystemEntries(document);
+            HashSet<long> createdSystemIds = FindCreatedSystemIds(document, entries);
+            return entries
                 .Select(entry => new MepSystemInfo
                 {
                     Id = entry.Id,
                     Name = entry.Name,
                     TypeName = entry.TypeName,
                     Kind = entry.Kind,
-                    ElementCount = entry.ElementCount
+                    ElementCount = entry.ElementCount,
+                    HasScheme = createdSystemIds.Contains(entry.Id)
                 })
                 .ToList();
+        }
+
+        public IReadOnlyList<SystemNetworkSuggestion> FindContinuationNetworks(
+            Document document,
+            SystemNetworkSearchOptions options)
+        {
+            RequireDocument(document);
+            if (options == null)
+            {
+                options = new SystemNetworkSearchOptions();
+            }
+
+            if (!IsValidNetworkOptions(options))
+            {
+                throw new SystemSchemeException(
+                    "Некорректные допуски поиска сетей: проверьте зазор, смещение и угол.");
+            }
+
+            List<SystemEntry> entries = CollectSystemEntries(document);
+            HashSet<long> createdSystemIds = FindCreatedSystemIds(document, entries);
+            if (createdSystemIds.Count > 0)
+            {
+                entries = entries
+                    .Where(entry => !createdSystemIds.Contains(entry.Id))
+                    .ToList();
+            }
+
+            if (entries.Count < 2)
+            {
+                return new List<SystemNetworkSuggestion>();
+            }
+
+            Dictionary<long, SystemEntry> entriesById = new Dictionary<long, SystemEntry>();
+            Dictionary<long, string> systemKeys = new Dictionary<long, string>();
+            Dictionary<long, HashSet<long>> elementSystems = new Dictionary<long, HashSet<long>>();
+            Dictionary<long, HashSet<long>> equipmentBySystem = new Dictionary<long, HashSet<long>>();
+            List<SystemNetworkSystem> nodes = new List<SystemNetworkSystem>();
+
+            foreach (SystemEntry entry in entries)
+            {
+                entriesById[entry.Id] = entry;
+                string systemKey = BuildSystemKey(entry);
+                systemKeys[entry.Id] = systemKey;
+                nodes.Add(new SystemNetworkSystem
+                {
+                    Id = entry.Id,
+                    Name = entry.Name,
+                    Kind = entry.Kind,
+                    SystemKey = systemKey
+                });
+            }
+
+            Dictionary<long, List<Connector>> connectorsBySystem =
+                CollectConnectorsBySystem(document, entries, entriesById);
+
+            foreach (KeyValuePair<long, List<Connector>> pair in connectorsBySystem)
+            {
+                foreach (Connector connector in pair.Value)
+                {
+                    if (connector == null || connector.Owner == null)
+                    {
+                        continue;
+                    }
+
+                    long elementId = RevitId.ToLong(connector.Owner.Id);
+                    if (elementId <= 0)
+                    {
+                        continue;
+                    }
+
+                    HashSet<long> owners;
+                    if (!elementSystems.TryGetValue(elementId, out owners))
+                    {
+                        owners = new HashSet<long>();
+                        elementSystems[elementId] = owners;
+                    }
+
+                    owners.Add(pair.Key);
+                }
+            }
+
+            List<SystemContinuationEnd> openEnds = new List<SystemContinuationEnd>();
+            List<SystemContinuationMatch> links = new List<SystemContinuationMatch>();
+            HashSet<string> connectedPairs = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> seenConnectors = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (SystemEntry entry in entries)
+            {
+                string systemKey = systemKeys[entry.Id];
+                List<Connector> connectors;
+                if (!connectorsBySystem.TryGetValue(entry.Id, out connectors))
+                {
+                    connectors = new List<Connector>();
+                }
+
+                foreach (Connector connector in connectors)
+                {
+                    if (connector == null)
+                    {
+                        continue;
+                    }
+
+                    long ownerId = 0;
+                    int connectorId = 0;
+                    Domain domain;
+                    ConnectorProfileType shape;
+                    ConnectorType connectorType;
+                    bool isConnected;
+
+                    try
+                    {
+                        ownerId = connector.Owner != null ? RevitId.ToLong(connector.Owner.Id) : 0;
+                        connectorId = connector.Id;
+                        domain = connector.Domain;
+                        shape = connector.Shape;
+                        connectorType = connector.ConnectorType;
+                        isConnected = connector.IsConnected;
+                    }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+
+                    if (ownerId <= 0 || domain == Domain.DomainUndefined ||
+                        connectorType == ConnectorType.Logical ||
+                        !IsConnectorDomainForSystem(entry.System, domain))
+                    {
+                        continue;
+                    }
+
+                    string connectorKey =
+                        ownerId.ToString(CultureInfo.InvariantCulture) + ":" +
+                        connectorId.ToString(CultureInfo.InvariantCulture);
+                    if (!seenConnectors.Add(entry.Id.ToString(CultureInfo.InvariantCulture) + ":" + connectorKey))
+                    {
+                        continue;
+                    }
+
+                    double size1;
+                    double size2;
+                    TryReadConnectorSize(connector, shape, out size1, out size2);
+
+                    if (IsEquipmentElement(connector.Owner))
+                    {
+                        RecordEquipment(equipmentBySystem, entry.Id, ownerId);
+                    }
+
+                    CollectEquipmentLinks(connector, entry.Id, equipmentBySystem);
+
+                    if (isConnected)
+                    {
+                        CollectConnectedLinks(
+                            connector,
+                            domain,
+                            shape,
+                            size1,
+                            size2,
+                            entry,
+                            entriesById,
+                            systemKeys,
+                            elementSystems,
+                            connectedPairs,
+                            links);
+                    }
+                    else if (connectorType == ConnectorType.End)
+                    {
+                        SystemContinuationEnd openEnd = TryCreateOpenEnd(
+                            connector,
+                            entry.Id,
+                            systemKey,
+                            domain.ToString(),
+                            shape.ToString(),
+                            size1,
+                            size2);
+                        if (openEnd != null)
+                        {
+                            openEnds.Add(openEnd);
+                        }
+                    }
+                }
+            }
+
+            foreach (SystemNetworkSystem node in nodes)
+            {
+                HashSet<long> equipment;
+                if (equipmentBySystem.TryGetValue(node.Id, out equipment) && equipment.Count > 0)
+                {
+                    node.ConnectedEquipmentIds.AddRange(equipment);
+                }
+            }
+
+            List<SystemContinuationMatch> gapLinks =
+                SystemNetworkMatcher.FindGapLinks(openEnds, options);
+            links.AddRange(gapLinks);
+
+            List<SystemNetworkSuggestion> suggestions =
+                SystemNetworkMatcher.BuildNetworks(nodes, links, openEnds, options);
+
+            int twoPipeCount = suggestions.Count(item => item.IsTwoPipe);
+            Logger.Info(
+                "Схемы систем: поиск сетей — систем: " + entries.Count +
+                ", открытых торцов: " + openEnds.Count +
+                ", связей зазором: " + gapLinks.Count +
+                ", связей соединением: " + (links.Count - gapLinks.Count) +
+                ", найдено сетей: " + suggestions.Count +
+                " (двухтрубных: " + twoPipeCount + ").");
+
+            return suggestions;
         }
 
         public IReadOnlyList<View3DInfo> LoadThreeDViews(Document document)
@@ -331,6 +544,940 @@ namespace RevMate.Revit.Services
             if (document == null)
             {
                 throw new SystemSchemeException("Не открыт документ Revit.");
+            }
+        }
+
+        private static bool IsValidNetworkOptions(SystemNetworkSearchOptions options)
+        {
+            return IsFiniteNonNegative(options.MaxGapMm) &&
+                   IsFiniteNonNegative(options.MaxOffsetMm) &&
+                   IsFiniteNonNegative(options.MaxAngleDegrees) &&
+                   options.MaxAngleDegrees < 90.0 &&
+                   (!options.IncludeTwoPipe ||
+                    IsFiniteNonNegative(options.MaxTwoPipeDistanceMm));
+        }
+
+        private static bool IsFiniteNonNegative(double value)
+        {
+            return !double.IsNaN(value) && !double.IsInfinity(value) && value >= 0.0;
+        }
+
+        private static string BuildSystemKey(SystemEntry entry)
+        {
+            long typeId = -1;
+            try
+            {
+                typeId = RevitId.ToLong(entry.System.GetTypeId());
+            }
+            catch (Exception)
+            {
+                // Тип системы необязателен для ключа, используем имя типа.
+            }
+
+            string typeKey = typeId > 0
+                ? typeId.ToString(CultureInfo.InvariantCulture)
+                : (entry.TypeName ?? string.Empty);
+            return (entry.Kind ?? string.Empty) + "|" + typeKey;
+        }
+
+        private static void AddElementConnectors(Element element, List<Connector> connectors)
+        {
+            if (element == null)
+            {
+                return;
+            }
+
+            MEPCurve curve = element as MEPCurve;
+            if (curve != null)
+            {
+                try
+                {
+                    AddConnectors(curve.ConnectorManager, connectors);
+                }
+                catch (Exception)
+                {
+                    // У элемента может не быть доступного менеджера соединителей.
+                }
+            }
+
+            FamilyInstance instance = element as FamilyInstance;
+            if (instance != null)
+            {
+                try
+                {
+                    MEPModel mepModel = instance.MEPModel;
+                    if (mepModel != null)
+                    {
+                        AddConnectors(mepModel.ConnectorManager, connectors);
+                    }
+                }
+                catch (Exception)
+                {
+                    // У семейства может не быть MEP-модели.
+                }
+            }
+        }
+
+        private static void AddConnectors(ConnectorManager manager, List<Connector> connectors)
+        {
+            if (manager == null)
+            {
+                return;
+            }
+
+            ConnectorSet set = manager.Connectors;
+            if (set == null)
+            {
+                return;
+            }
+
+            foreach (Connector connector in set)
+            {
+                if (connector != null)
+                {
+                    connectors.Add(connector);
+                }
+            }
+        }
+
+        private static void TryReadConnectorSize(
+            Connector connector,
+            ConnectorProfileType shape,
+            out double size1,
+            out double size2)
+        {
+            size1 = 0.0;
+            size2 = 0.0;
+            if (connector == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (shape == ConnectorProfileType.Round)
+                {
+                    size1 = UnitUtils.ConvertFromInternalUnits(
+                        connector.Radius,
+                        UnitTypeId.Millimeters) * 2.0;
+                }
+                else
+                {
+                    size1 = UnitUtils.ConvertFromInternalUnits(
+                        connector.Width,
+                        UnitTypeId.Millimeters);
+                    size2 = UnitUtils.ConvertFromInternalUnits(
+                        connector.Height,
+                        UnitTypeId.Millimeters);
+                }
+            }
+            catch (Exception)
+            {
+                // Размеры недоступны — оставляем нули.
+            }
+
+            if (double.IsNaN(size1) || double.IsInfinity(size1) || size1 < 0.0)
+            {
+                size1 = 0.0;
+            }
+
+            if (double.IsNaN(size2) || double.IsInfinity(size2) || size2 < 0.0)
+            {
+                size2 = 0.0;
+            }
+        }
+
+        private static SystemContinuationEnd TryCreateOpenEnd(
+            Connector connector,
+            long systemId,
+            string systemKey,
+            string domainKey,
+            string shapeKey,
+            double size1,
+            double size2)
+        {
+            double x;
+            double y;
+            double z;
+            double dx;
+            double dy;
+            double dz;
+            if (!TryReadConnectorPlacement(connector, out x, out y, out z, out dx, out dy, out dz))
+            {
+                return null;
+            }
+
+            return new SystemContinuationEnd
+            {
+                SystemId = systemId,
+                SystemKey = systemKey,
+                Domain = domainKey,
+                Shape = shapeKey,
+                Size1 = size1,
+                Size2 = size2,
+                X = x,
+                Y = y,
+                Z = z,
+                DirectionX = dx,
+                DirectionY = dy,
+                DirectionZ = dz
+            };
+        }
+
+        private static bool TryReadConnectorPlacement(
+            Connector connector,
+            out double x,
+            out double y,
+            out double z,
+            out double dx,
+            out double dy,
+            out double dz)
+        {
+            x = 0.0;
+            y = 0.0;
+            z = 0.0;
+            dx = 0.0;
+            dy = 0.0;
+            dz = 0.0;
+            if (connector == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                XYZ origin = connector.Origin;
+                Transform coordinateSystem = connector.CoordinateSystem;
+                if (origin == null || coordinateSystem == null || coordinateSystem.BasisZ == null)
+                {
+                    return false;
+                }
+
+                double vx = coordinateSystem.BasisZ.X;
+                double vy = coordinateSystem.BasisZ.Y;
+                double vz = coordinateSystem.BasisZ.Z;
+                double length = Math.Sqrt(vx * vx + vy * vy + vz * vz);
+                if (length < 1e-9)
+                {
+                    return false;
+                }
+
+                x = UnitUtils.ConvertFromInternalUnits(origin.X, UnitTypeId.Millimeters);
+                y = UnitUtils.ConvertFromInternalUnits(origin.Y, UnitTypeId.Millimeters);
+                z = UnitUtils.ConvertFromInternalUnits(origin.Z, UnitTypeId.Millimeters);
+                dx = vx / length;
+                dy = vy / length;
+                dz = vz / length;
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void CollectConnectedLinks(
+            Connector connector,
+            Domain domain,
+            ConnectorProfileType shape,
+            double size1,
+            double size2,
+            SystemEntry entry,
+            Dictionary<long, SystemEntry> entriesById,
+            Dictionary<long, string> systemKeys,
+            Dictionary<long, HashSet<long>> elementSystems,
+            HashSet<string> connectedPairs,
+            List<SystemContinuationMatch> links)
+        {
+            ConnectorSet references;
+            try
+            {
+                references = connector.AllRefs;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (references == null)
+            {
+                return;
+            }
+
+            foreach (Connector other in references)
+            {
+                if (other == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    long otherOwnerId = other.Owner != null
+                        ? RevitId.ToLong(other.Owner.Id)
+                        : 0;
+                    if (otherOwnerId <= 0 || !other.IsConnected ||
+                        other.ConnectorType == ConnectorType.Logical ||
+                        other.Domain == Domain.DomainUndefined ||
+                        other.Domain != domain || other.Shape != shape)
+                    {
+                        continue;
+                    }
+
+                    double otherSize1;
+                    double otherSize2;
+                    TryReadConnectorSize(other, other.Shape, out otherSize1, out otherSize2);
+                    if (!SystemNetworkMatcher.AreSizesCompatible(
+                            size1,
+                            size2,
+                            otherSize1,
+                            otherSize2))
+                    {
+                        continue;
+                    }
+
+                    HashSet<long> otherSystems;
+                    if (!elementSystems.TryGetValue(otherOwnerId, out otherSystems))
+                    {
+                        continue;
+                    }
+
+                    foreach (long targetId in otherSystems)
+                    {
+                        if (targetId == entry.Id || !entriesById.ContainsKey(targetId))
+                        {
+                            continue;
+                        }
+
+                        if (!string.Equals(
+                                systemKeys[entry.Id],
+                                systemKeys[targetId],
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        long firstId = Math.Min(entry.Id, targetId);
+                        long secondId = Math.Max(entry.Id, targetId);
+                        string pairKey =
+                            firstId.ToString(CultureInfo.InvariantCulture) + ":" +
+                            secondId.ToString(CultureInfo.InvariantCulture);
+                        if (!connectedPairs.Add(pairKey))
+                        {
+                            continue;
+                        }
+
+                        links.Add(new SystemContinuationMatch
+                        {
+                            FirstSystemId = firstId,
+                            SecondSystemId = secondId,
+                            IsConnected = true
+                        });
+                    }
+                }
+                catch (Exception)
+                {
+                    // Пропускаем некорректную ссылку коннектора.
+                }
+            }
+        }
+
+        private static Dictionary<long, List<Connector>> CollectConnectorsBySystem(
+            Document document,
+            List<SystemEntry> entries,
+            Dictionary<long, SystemEntry> entriesById)
+        {
+            Dictionary<long, List<Connector>> result = new Dictionary<long, List<Connector>>();
+            foreach (SystemEntry entry in entries)
+            {
+                result[entry.Id] = new List<Connector>();
+            }
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+
+            List<Type> curveTypes = new List<Type>
+            {
+                typeof(Pipe),
+                typeof(FlexPipe),
+                typeof(Duct),
+                typeof(FlexDuct),
+                typeof(CableTray),
+                typeof(Conduit)
+            };
+
+            foreach (Element element in new FilteredElementCollector(document)
+                         .WherePasses(new ElementMulticlassFilter(curveTypes)))
+            {
+                MEPCurve curve = element as MEPCurve;
+                if (curve == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    AddManagerConnectorsToSystemMap(
+                        curve.ConnectorManager,
+                        entriesById,
+                        result,
+                        seen);
+                }
+                catch (Exception)
+                {
+                    // Пропускаем недоступный менеджер соединителей.
+                }
+            }
+
+            foreach (Element element in new FilteredElementCollector(document)
+                         .OfClass(typeof(FamilyInstance)))
+            {
+                FamilyInstance instance = element as FamilyInstance;
+                if (instance == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    MEPModel model = instance.MEPModel;
+                    if (model != null)
+                    {
+                        AddManagerConnectorsToSystemMap(
+                            model.ConnectorManager,
+                            entriesById,
+                            result,
+                            seen);
+                    }
+                }
+                catch (Exception)
+                {
+                    // У семейства может не быть MEP-модели.
+                }
+            }
+
+            foreach (SystemEntry entry in entries)
+            {
+                foreach (long elementId in CollectDirectElementIds(entry.System))
+                {
+                    if (elementId <= 0 || elementId == entry.Id)
+                    {
+                        continue;
+                    }
+
+                    Element element = null;
+                    try
+                    {
+                        element = document.GetElement(RevitId.FromLong(elementId));
+                    }
+                    catch (Exception)
+                    {
+                        // Элемент мог быть удалён или недоступен.
+                    }
+
+                    if (element == null)
+                    {
+                        continue;
+                    }
+
+                    AddElementConnectorsToSystemMap(element, entry, result, seen);
+                }
+            }
+
+            return result;
+        }
+
+        private static void AddManagerConnectorsToSystemMap(
+            ConnectorManager manager,
+            Dictionary<long, SystemEntry> entriesById,
+            Dictionary<long, List<Connector>> result,
+            HashSet<string> seen)
+        {
+            if (manager == null)
+            {
+                return;
+            }
+
+            ConnectorSet connectors;
+            try
+            {
+                connectors = manager.Connectors;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (connectors == null)
+            {
+                return;
+            }
+
+            foreach (Connector connector in connectors)
+            {
+                if (connector == null)
+                {
+                    continue;
+                }
+
+                long systemId = 0;
+                try
+                {
+                    MEPSystem system = connector.MEPSystem;
+                    if (system != null)
+                    {
+                        systemId = RevitId.ToLong(system.Id);
+                    }
+                }
+                catch (Exception)
+                {
+                    // У коннектора может не быть системы.
+                }
+
+                SystemEntry entry;
+                if (systemId <= 0 || !entriesById.TryGetValue(systemId, out entry))
+                {
+                    continue;
+                }
+
+                AddConnectorToSystemMap(systemId, connector, entry, result, seen);
+            }
+        }
+
+        private static void AddElementConnectorsToSystemMap(
+            Element element,
+            SystemEntry entry,
+            Dictionary<long, List<Connector>> result,
+            HashSet<string> seen)
+        {
+            if (element == null || entry == null)
+            {
+                return;
+            }
+
+            MEPCurve curve = element as MEPCurve;
+            if (curve != null)
+            {
+                ConnectorManager curveManager = null;
+                try
+                {
+                    curveManager = curve.ConnectorManager;
+                }
+                catch (Exception)
+                {
+                    // Менеджер недоступен.
+                }
+
+                AddManagerConnectorsToEntry(curveManager, entry, result, seen);
+            }
+
+            FamilyInstance instance = element as FamilyInstance;
+            if (instance != null)
+            {
+                try
+                {
+                    MEPModel model = instance.MEPModel;
+                    if (model != null)
+                    {
+                        AddManagerConnectorsToEntry(model.ConnectorManager, entry, result, seen);
+                    }
+                }
+                catch (Exception)
+                {
+                    // У семейства может не быть MEP-модели.
+                }
+            }
+        }
+
+        private static void AddManagerConnectorsToEntry(
+            ConnectorManager manager,
+            SystemEntry entry,
+            Dictionary<long, List<Connector>> result,
+            HashSet<string> seen)
+        {
+            if (manager == null || entry == null)
+            {
+                return;
+            }
+
+            ConnectorSet connectors;
+            try
+            {
+                connectors = manager.Connectors;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (connectors == null)
+            {
+                return;
+            }
+
+            foreach (Connector connector in connectors)
+            {
+                if (connector != null)
+                {
+                    AddConnectorToSystemMap(entry.Id, connector, entry, result, seen);
+                }
+            }
+        }
+
+        private static void AddConnectorToSystemMap(
+            long systemId,
+            Connector connector,
+            SystemEntry entry,
+            Dictionary<long, List<Connector>> result,
+            HashSet<string> seen)
+        {
+            if (connector == null || entry == null)
+            {
+                return;
+            }
+
+            long ownerId;
+            int connectorId;
+            Domain domain;
+            ConnectorType connectorType;
+            try
+            {
+                ownerId = connector.Owner != null ? RevitId.ToLong(connector.Owner.Id) : 0;
+                connectorId = connector.Id;
+                domain = connector.Domain;
+                connectorType = connector.ConnectorType;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (ownerId <= 0 || ownerId == systemId ||
+                domain == Domain.DomainUndefined ||
+                connectorType == ConnectorType.Logical ||
+                !IsConnectorDomainForSystem(entry.System, domain))
+            {
+                return;
+            }
+
+            string key = systemId.ToString(CultureInfo.InvariantCulture) + ":" +
+                         ownerId.ToString(CultureInfo.InvariantCulture) + ":" +
+                         connectorId.ToString(CultureInfo.InvariantCulture);
+            if (!seen.Add(key))
+            {
+                return;
+            }
+
+            List<Connector> list;
+            if (!result.TryGetValue(systemId, out list))
+            {
+                list = new List<Connector>();
+                result[systemId] = list;
+            }
+
+            list.Add(connector);
+        }
+
+        private static bool IsConnectorDomainForSystem(MEPSystem system, Domain domain)
+        {
+            if (system == null)
+            {
+                return domain != Domain.DomainUndefined;
+            }
+
+            if (system is PipingSystem)
+            {
+                return domain == Domain.DomainPiping;
+            }
+
+            if (system is MechanicalSystem)
+            {
+                return domain == Domain.DomainHvac;
+            }
+
+            if (system is ElectricalSystem)
+            {
+                return domain == Domain.DomainElectrical ||
+                       domain == Domain.DomainCableTrayConduit;
+            }
+
+            return domain != Domain.DomainUndefined;
+        }
+
+        private static void RecordEquipment(
+            Dictionary<long, HashSet<long>> equipmentBySystem,
+            long systemId,
+            long equipmentId)
+        {
+            if (systemId <= 0 || equipmentId <= 0)
+            {
+                return;
+            }
+
+            HashSet<long> equipment;
+            if (!equipmentBySystem.TryGetValue(systemId, out equipment))
+            {
+                equipment = new HashSet<long>();
+                equipmentBySystem[systemId] = equipment;
+            }
+
+            equipment.Add(equipmentId);
+        }
+
+        private static void CollectEquipmentLinks(
+            Connector connector,
+            long systemId,
+            Dictionary<long, HashSet<long>> equipmentBySystem)
+        {
+            if (connector == null || systemId <= 0)
+            {
+                return;
+            }
+
+            bool isConnected;
+            try
+            {
+                isConnected = connector.IsConnected;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (!isConnected)
+            {
+                return;
+            }
+
+            ConnectorSet references;
+            try
+            {
+                references = connector.AllRefs;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (references == null)
+            {
+                return;
+            }
+
+            foreach (Connector other in references)
+            {
+                if (other == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Element owner = other.Owner;
+                    if (!IsEquipmentElement(owner))
+                    {
+                        continue;
+                    }
+
+                    long equipmentId = RevitId.ToLong(owner.Id);
+                    RecordEquipment(equipmentBySystem, systemId, equipmentId);
+                }
+                catch (Exception)
+                {
+                    // Пропускаем недоступную ссылку.
+                }
+            }
+        }
+
+        private static HashSet<long> FindCreatedSystemIds(
+            Document document,
+            List<SystemEntry> entries)
+        {
+            HashSet<long> created = new HashSet<long>();
+            if (document == null || entries == null || entries.Count == 0)
+            {
+                return created;
+            }
+
+            Dictionary<string, long> tokenToSystemId =
+                new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (SystemEntry entry in entries)
+            {
+                string token = SanitizeToken(entry.Token ?? string.Empty);
+                if (token.Length > 0)
+                {
+                    tokenToSystemId[TokenDelimiter + token + TokenDelimiter] = entry.Id;
+                }
+            }
+
+            if (tokenToSystemId.Count == 0)
+            {
+                return created;
+            }
+
+            foreach (View3D view in new FilteredElementCollector(document)
+                         .OfClass(typeof(View3D))
+                         .Cast<View3D>())
+            {
+                if (view == null || view.IsTemplate)
+                {
+                    continue;
+                }
+
+                ICollection<ElementId> filterIds;
+                try
+                {
+                    filterIds = view.GetFilters();
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                if (filterIds == null)
+                {
+                    continue;
+                }
+
+                foreach (ElementId filterId in filterIds)
+                {
+                    ParameterFilterElement filter =
+                        document.GetElement(filterId) as ParameterFilterElement;
+                    if (filter == null)
+                    {
+                        continue;
+                    }
+
+                    List<string> ruleStrings = new List<string>();
+                    try
+                    {
+                        CollectFilterRuleStrings(filter.GetElementFilter(), ruleStrings);
+                    }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+
+                    foreach (string ruleString in ruleStrings)
+                    {
+                        long systemId;
+                        if (tokenToSystemId.TryGetValue(ruleString, out systemId))
+                        {
+                            created.Add(systemId);
+                        }
+                    }
+                }
+            }
+
+            return created;
+        }
+
+        private static void CollectFilterRuleStrings(
+            ElementFilter elementFilter,
+            List<string> result)
+        {
+            if (elementFilter == null)
+            {
+                return;
+            }
+
+            ElementParameterFilter parameterFilter = elementFilter as ElementParameterFilter;
+            if (parameterFilter != null)
+            {
+                try
+                {
+                    foreach (FilterRule rule in parameterFilter.GetRules())
+                    {
+                        FilterStringRule stringRule = rule as FilterStringRule;
+                        if (stringRule != null && !string.IsNullOrEmpty(stringRule.RuleString))
+                        {
+                            result.Add(stringRule.RuleString);
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+                    // Пропускаем недоступные правила фильтра.
+                }
+
+                return;
+            }
+
+            LogicalAndFilter andFilter = elementFilter as LogicalAndFilter;
+            if (andFilter != null)
+            {
+                try
+                {
+                    foreach (ElementFilter child in andFilter.GetFilters())
+                    {
+                        CollectFilterRuleStrings(child, result);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Пропускаем недоступные вложенные фильтры.
+                }
+
+                return;
+            }
+
+            LogicalOrFilter orFilter = elementFilter as LogicalOrFilter;
+            if (orFilter != null)
+            {
+                try
+                {
+                    foreach (ElementFilter child in orFilter.GetFilters())
+                    {
+                        CollectFilterRuleStrings(child, result);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Пропускаем недоступные вложенные фильтры.
+                }
+            }
+        }
+
+        private static bool IsEquipmentElement(Element element)
+        {
+            if (element == null || element is MEPCurve)
+            {
+                return false;
+            }
+
+            FamilyInstance instance = element as FamilyInstance;
+            if (instance == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                Category category = element.Category;
+                if (category == null)
+                {
+                    return false;
+                }
+
+                BuiltInCategory builtInCategory =
+                    (BuiltInCategory)RevitId.ToLong(category.Id);
+                switch (builtInCategory)
+                {
+                    case BuiltInCategory.OST_PipeFitting:
+                    case BuiltInCategory.OST_PipeAccessory:
+                    case BuiltInCategory.OST_DuctFitting:
+                    case BuiltInCategory.OST_DuctAccessory:
+                    case BuiltInCategory.OST_CableTrayFitting:
+                    case BuiltInCategory.OST_ConduitFitting:
+                        return false;
+                    default:
+                        break;
+                }
+
+                return instance.MEPModel != null;
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 
@@ -832,6 +1979,64 @@ namespace RevMate.Revit.Services
         {
             List<SchemeTarget> targets = new List<SchemeTarget>();
             HashSet<string> existingViewNames = CollectViewNames(document);
+
+            if (options.Groups != null && options.Groups.Count > 0)
+            {
+                Dictionary<long, SystemEntry> selectedById = selectedSystems
+                    .GroupBy(entry => entry.Id)
+                    .ToDictionary(group => group.Key, group => group.First());
+                HashSet<string> groupReserved = new HashSet<string>(
+                    existingViewNames,
+                    StringComparer.OrdinalIgnoreCase);
+
+                foreach (SystemSchemeGroupOptions group in options.Groups)
+                {
+                    if (group == null)
+                    {
+                        continue;
+                    }
+
+                    string name = (group.ViewName ?? string.Empty).Trim();
+                    if (name.Length == 0)
+                    {
+                        report.Warnings.Add("Пропущена схема сети без имени.");
+                        continue;
+                    }
+
+                    if (groupReserved.Contains(name))
+                    {
+                        report.SkippedViewNames.Add(name);
+                        continue;
+                    }
+
+                    SchemeTarget target = new SchemeTarget
+                    {
+                        ViewName = name
+                    };
+
+                    if (group.SystemIds != null)
+                    {
+                        foreach (long systemId in group.SystemIds.Distinct())
+                        {
+                            SystemEntry entry;
+                            if (selectedById.TryGetValue(systemId, out entry))
+                            {
+                                target.Tokens.Add(entry.Token);
+                            }
+                        }
+                    }
+
+                    if (target.Tokens.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    groupReserved.Add(name);
+                    targets.Add(target);
+                }
+
+                return targets;
+            }
 
             if (options.IsCombined)
             {
